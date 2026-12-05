@@ -22,7 +22,8 @@ WHITE, GREY, DIM = (255, 255, 255), (150, 156, 175), (90, 96, 115)
 GOLD, CYAN, RED, ORANGE, PINK = (255, 215, 90), (110, 230, 255), (255, 80, 90), (255, 160, 60), (255, 80, 220)
 GREEN = (110, 255, 150)
 
-GAME_LABELS = {"overclock": "OVERCLOCK", "overclock3d": "THIRD DIMENSION", "cacheprizes": "CACHE PRIZES"}
+GAME_LABELS = {"overclock": "OVERCLOCK", "overclock3d": "THIRD DIMENSION", "cacheprizes": "CACHE PRIZES",
+               "rootaccess": "ROOT ACCESS"}
 BOOT_LINES = [
     ("PITOWER BIOS V2.8", WHITE), ("", WHITE),
     ("GPU: VIDEOCORE VII ......... OK", GREY), ("VRAM TEST .................. OK", GREY),

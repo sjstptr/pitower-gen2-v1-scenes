@@ -3,8 +3,8 @@
 Needs pygame on the Pi (python3-pygame, which Pi OS ships) and a USB or Bluetooth gamepad.
 High scores and settings are kept in /var/lib/pitower-screen/overclock.json. EXIT GAME on the
 title menu goes back to the scene that was showing before (screen.py sets `previous`), and the
-title menu can swap to the other OVERCLOCK games (overclock3d_scene.py, THIRD DIMENSION, and
-cacheprizes_scene.py, CACHE PRIZES).
+title menu can swap to the other OVERCLOCK games (overclock3d_scene.py, THIRD DIMENSION,
+cacheprizes_scene.py, CACHE PRIZES, and rootaccess_scene.py, ROOT ACCESS).
 
 Sound: the case has no speaker, so the game plays through the desktop's sound server (PipeWire),
 i.e. whatever speaker the Pi is using, Bluetooth included. Without a desktop session it's silent.
@@ -26,7 +26,7 @@ STATE_DIR = os.path.dirname(os.environ.get("SCREEN_STYLE_FILE", "/var/lib/pitowe
 LAST_GAME = os.path.join(STATE_DIR, "last-game")    # which game Start on a pad launches
 STEP = 1.0 / 60
 IDLE_QUIET = 90
-GAMES = ("overclock", "overclock3d", "cacheprizes")
+GAMES = ("overclock", "overclock3d", "cacheprizes", "rootaccess")
 log = logging.getLogger("pitower-screen")
 
 

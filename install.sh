@@ -60,7 +60,7 @@ fi
 say "Copying the scenes to $DEST"
 install -d -m 755 "$DEST"
 rm -rf /opt/pitower-screen/overclock /opt/pitower-screen/overclock3d /opt/pitower-screen/cacheprizes \
-  /opt/pitower-screen/__pycache__   # cleared so upgrades leave nothing stale
+  /opt/pitower-screen/rootaccess /opt/pitower-screen/__pycache__   # cleared so upgrades leave nothing stale
 cp -r "$SRC/pitower-screen/." "$DEST/"
 find "$DEST" -name __pycache__ -type d -prune -exec rm -rf {} +
 chown -R root:root "$DEST"
@@ -113,7 +113,9 @@ echo "    Switch:  screen-style next    (or: screen-style matrix, screen-style l
 grep -qx overclock "$STATE/styles" 2>/dev/null \
   && echo "    Play OVERCLOCK: press Start on a gamepad plugged into the Pi, from any scene"
 grep -qx overclock3d "$STATE/styles" 2>/dev/null \
-  && echo "    THIRD DIMENSION: pick it on OVERCLOCK's title menu, or: screen-style overclock3d"
+  && echo "    THIRD DIMENSION: pick it on any game's title menu, or: screen-style overclock3d"
 grep -qx cacheprizes "$STATE/styles" 2>/dev/null \
-  && echo "    CACHE PRIZES (1-2 players): pick it on either title menu, or: screen-style cacheprizes"
+  && echo "    CACHE PRIZES (1-2 players): pick it on any game's title menu, or: screen-style cacheprizes"
+grep -qx rootaccess "$STATE/styles" 2>/dev/null \
+  && echo "    ROOT ACCESS (action RPG): pick it on any game's title menu, or: screen-style rootaccess"
 echo "    Settings: $SETTINGS    Remove: sudo ./uninstall.sh"

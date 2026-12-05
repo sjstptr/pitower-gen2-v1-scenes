@@ -15,7 +15,8 @@ from .world import World
 WHITE, GREY, DIM = (255, 255, 255), (150, 156, 175), (90, 96, 115)
 GOLD, CYAN, RED, ORANGE = (255, 215, 90), (110, 230, 255), (255, 80, 90), (255, 160, 60)
 
-GAME_LABELS = {"overclock": "OVERCLOCK", "overclock3d": "THIRD DIMENSION", "cacheprizes": "CACHE PRIZES"}
+GAME_LABELS = {"overclock": "OVERCLOCK", "overclock3d": "THIRD DIMENSION", "cacheprizes": "CACHE PRIZES",
+               "rootaccess": "ROOT ACCESS"}
 BOOT_LINES = [
     ("PITOWER BIOS V2.8", WHITE), ("", WHITE),
     ("CPU: 4X CORTEX-A76 ......... OK", GREY), ("MEMORY TEST ................ OK", GREY),
@@ -295,8 +296,9 @@ class Game:
         if fx < W + 20:
             s.blit(self.art.ship, (int(fx), 128 + int(math.sin(self.mt * 0.05) * 6)))
         items = self.title_items()
+        step = 14 if len(items) <= 9 else 13      # all four games listed: squeeze up off the HI score
         for i, item in enumerate(items):
-            yy = 162 + i * 14
+            yy = 162 + i * step
             sel = i == self.menu_i
             col = GOLD if sel else GREY
             if sel:

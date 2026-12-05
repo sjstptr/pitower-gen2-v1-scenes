@@ -53,13 +53,24 @@ log = logging.getLogger("pitower-screen")
 
 
 class Screen:
-    """Stock LCD driver for setup, plus a fast full-frame write."""
+    """Stock LCD driver for setup, plus a fast full-frame write.
+
+    A full frame takes 25 ms to go out over SPI, which would leave a 30 fps scene only 8 ms of
+    each frame to draw in. So frames are sent from a thread of their own (spidev lets other Python
+    run while it writes): show() hands the frame over and returns, and the scene draws the next
+    one while this one is going out. show() only waits if the previous frame hasn't finished."""
 
     def __init__(self):
         import LCD_2inch8
         self.disp = LCD_2inch8.LCD_2inch8()
         self.disp.Init()
         self.disp.SPI.max_speed_hz = SPI_HZ
+        self._cv = threading.Condition()
+        self._pending = None            # bytes waiting to go out, or being sent
+        self._failing = False
+        self.send_s = self.wait_s = 0.0     # time spent sending, and time show() spent waiting
+        self.sends = 0
+        threading.Thread(target=self._sender, daemon=True, name="lcd-send").start()
 
     def splash(self, path):
         try:
@@ -68,12 +79,39 @@ class Screen:
             log.warning("splash failed: %s", e)
 
     def show(self, frame565):
+        data = frame565.tobytes()
+        t0 = time.monotonic()
+        with self._cv:
+            while self._pending is not None:
+                self._cv.wait()
+            self._pending = data
+            self.wait_s += time.monotonic() - t0
+            self._cv.notify_all()
+
+    def _sender(self):
         d = self.disp
-        d.command(0x36)
-        d.data(0x00)  # portrait, same as the stock driver for 240x320 images
-        d.SetWindows(0, 0, W, H)
-        d.digital_write(d.DC_PIN, True)
-        d.SPI.writebytes2(frame565.tobytes())
+        while True:
+            with self._cv:
+                while self._pending is None:
+                    self._cv.wait()
+                data = self._pending
+            t0 = time.monotonic()
+            try:
+                d.command(0x36)
+                d.data(0x00)  # portrait, same as the stock driver for 240x320 images
+                d.SetWindows(0, 0, W, H)
+                d.digital_write(d.DC_PIN, True)
+                d.SPI.writebytes2(data)
+                self._failing = False
+            except Exception:
+                if not self._failing:           # once, not 30 times a second
+                    log.exception("sending a frame to the screen failed")
+                self._failing = True
+            self.send_s += time.monotonic() - t0
+            self.sends += 1
+            with self._cv:
+                self._pending = None
+                self._cv.notify_all()
 
 
 class StockLeds:
@@ -153,6 +191,11 @@ def _styles():
         styles["cacheprizes"] = CachePrizes
     except Exception:
         log.exception("OVERCLOCK: CACHE PRIZES unavailable")
+    try:
+        from rootaccess_scene import RootAccess
+        styles["rootaccess"] = RootAccess
+    except Exception:
+        log.exception("ROOT ACCESS unavailable")
     return styles
 
 
@@ -251,7 +294,7 @@ class PadWatcher(threading.Thread):
 
     EVENT = struct.Struct("llHHi")          # struct input_event on 64-bit Linux
     EV_KEY, BTN_START = 0x01, 0x13B
-    GAMES = ("overclock", "overclock3d", "cacheprizes")
+    GAMES = ("overclock", "overclock3d", "cacheprizes", "rootaccess")
 
     @property
     def GAME(self):
@@ -321,7 +364,8 @@ class PadWatcher(threading.Thread):
                     next_scan = 0.0
                     continue
                 game = self.GAME
-                if start and read_style() not in self.GAMES and game in STYLES:
+                playing = getattr(STYLES.get(read_style()), "is_game", False)   # a game is already up
+                if start and not playing and game in STYLES:
                     try:
                         write_style(game)
                     except OSError as e:
@@ -338,7 +382,7 @@ def retire(view):
             log.exception("closing a scene failed")
 
 
-def make_scene(name, previous):
+def make_scene(name, previous, scr=None):
     """A new scene object, or None if it won't start. Scenes that offer a way out (OVERCLOCK's
     EXIT GAME) are told which scene to go back to; swapping from one game to the other keeps the
     scene from before the first game."""
@@ -349,6 +393,8 @@ def make_scene(name, previous):
         return None
     if hasattr(view, "previous") and previous:
         view.previous = previous
+    if hasattr(view, "screen"):        # scenes that report the screen link's timing
+        view.screen = scr
     return view
 
 
@@ -374,7 +420,7 @@ def main():
 
     start = time.monotonic()
     style, stamp = read_style(), state_stamp()
-    view = make_scene(style, None)
+    view = make_scene(style, None, scr)
     if view is None:
         style, view = "info", Info()
     scene_leds = True
@@ -391,7 +437,7 @@ def main():
                 if new != style:
                     retire(view)                     # before the new scene starts: they may share the sound device
                     back = getattr(view, "previous", None) if getattr(view, "is_game", False) else style
-                    fresh = make_scene(new, back)
+                    fresh = make_scene(new, back, scr)
                     if fresh is None:
                         new, fresh = "info", Info()
                     style, view, scene_leds = new, fresh, True

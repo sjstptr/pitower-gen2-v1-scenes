@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.3.0 (2026-12-05)
+
+- **OVERCLOCK: ROOT ACCESS** (version 0.2, a vertical slice), the fourth game: an isometric action RPG
+  as the **rootaccess** scene and on a PC (`pc/play_rootaccess.pyw`). Play the RAY TRACER, a caster
+  with five skills (PHOTON, NOVA, BLINK, TRACE, SUPERNOVA) and fourteen variants that unlock up to
+  level 20, through procedural floors of THE SWAP with sleeping packs, champion and rare elites with
+  powers, loot caches and PATCH shrines, down to THE OOM KILLER, a three-phase boss. Loot in four
+  rarities across six slots, with GOLDEN SAMPLES that change how a skill works; GEAR and SKILLS
+  screens; four rings of difficulty; the hero is saved. Dynamic lighting, fog of war, bloom and a
+  horde of a hundred or more, at 30 frames a second on the case. Guide: `docs/ROOTACCESS.md`.
+- Frames now go out to the front screen on a thread of their own, so a scene has about 30 ms of
+  each frame to draw in instead of about 8.
+- Every game's title menu on the Pi lists ROOT ACCESS, and Start on a gamepad opens it if it was the
+  game played last.
+- On OVERCLOCK's title menu, the list squeezes up a little so it clears the high score.
+
 ## 1.2.0 (2026-12-05)
 
 - **OVERCLOCK: CACHE PRIZES**, the third game: a twin-stick arena shooter on a TV game show, for one

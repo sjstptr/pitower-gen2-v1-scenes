@@ -114,9 +114,9 @@ Each stage takes two to three minutes; a full run is about twelve.
 
 After `sudo ./install.sh` THIRD DIMENSION is the scene after OVERCLOCK in the cycle.
 
-- Pick **PLAY THIRD DIMENSION** on OVERCLOCK's title menu, or run `screen-style overclock3d`. Its own
-  title menu has **PLAY OVERCLOCK** to swap back, and **EXIT GAME** goes back to the scene you were on
-  before either game.
+- Pick **PLAY THIRD DIMENSION** on any other game's title menu, or run `screen-style overclock3d`. Its own
+  title menu lists the other OVERCLOCK games, and **EXIT GAME** goes back to the scene you were on
+  before the games.
 - **Start** on a gamepad opens whichever OVERCLOCK game you played last.
 - The throttle needs a pad with two sticks. On a pad without a right stick everything else works and
   the ship stays at cruising depth.

@@ -1,9 +1,10 @@
 # PiTower Gen2 Scenes
 
 New looks for the front screen and case LEDs of Elecrow's **PiTower Gen2** Raspberry Pi case, plus
-three games you play on that little 240x320 screen with a gamepad: **OVERCLOCK**, a full vertical
+four games you play on that little 240x320 screen with a gamepad: **OVERCLOCK**, a full vertical
 shooter; its sequel **OVERCLOCK: THIRD DIMENSION**, a neon wireframe tunnel shooter for twin sticks;
-and **OVERCLOCK: CACHE PRIZES**, a two-player twin-stick arena shooter on a TV game show.
+**OVERCLOCK: CACHE PRIZES**, a two-player twin-stick arena shooter on a TV game show; and
+**OVERCLOCK: ROOT ACCESS**, an isometric action RPG with procedural dungeons and loot.
 
 <p align="center">
   <img src="docs/images/overclock-gameplay.gif" width="480" alt="OVERCLOCK on the front screen: dodging a boss's bullet fans, then a bomb">
@@ -21,7 +22,7 @@ changed: `sudo ./uninstall.sh` puts the case back exactly as it was.
 | Elecrow's stats plus Wi-Fi, network, SSD, uptime and a Christmas countdown, under twinkling lights and snow. The LEDs twinkle like old coloured bulbs, in step with the lights on screen. | Falling green code. Green rain and flicker run along the LEDs. | Northern lights over a snowy treeline. The LEDs carry the curtains' colours. | A full-spectrum colour swirl. The LEDs show the colours on a ring round its centre. |
 
 - **info**: Elecrow's stock stats panel and LED animations, unchanged.
-- **overclock**, **overclock3d** and **cacheprizes**: the games (below).
+- **overclock**, **overclock3d**, **cacheprizes** and **rootaccess**: the games (below).
 
 ## OVERCLOCK
 
@@ -82,12 +83,37 @@ bulbs chase round the strip, prizes burst gold, and a bomb flashes the colour ba
 
 ![Eight moments from CACHE PRIZES](docs/images/cacheprizes-showcase.png)
 
-- Pick **PLAY CACHE PRIZES** on either other game's title menu, or `screen-style cacheprizes`.
+- Pick **PLAY CACHE PRIZES** on any other game's title menu, or `screen-style cacheprizes`.
 - 30 frames a second on a Raspberry Pi 5, with up to 60 enemies on the floor.
 - On a PC the mouse can aim too, and one pad plus the keyboard makes two players:
   `python pc/play_cacheprizes.pyw`.
 
 Controls, rooms, weapons, chips and bosses: **[docs/CACHEPRIZES.md](docs/CACHEPRIZES.md)**.
+
+## OVERCLOCK: ROOT ACCESS
+
+<p align="center">
+  <img src="docs/images/rootaccess-gameplay.gif" width="300" alt="ROOT ACCESS: the RAY TRACER holding a corridor against a horde with TRACE beams and a SUPERNOVA">
+</p>
+
+The fourth game is an isometric action RPG, and the one that works the Pi hardest. Play the RAY
+TRACER, a caster who fights with light, down through procedurally generated floors of THE SWAP:
+sleeping packs that wake together, champion and rare elites with powers like FIREWALLED and MORTAR,
+caches that burst with loot, PATCH shrines, and THE OOM KILLER, a three-phase boss, waiting at the
+bottom. Five skills, each with variants that unlock as you level; gear in four rarities, from STOCK
+to GOLDEN SAMPLES that change how a skill works; GEAR and SKILLS screens with upgrade comparisons;
+and four rings of difficulty to go deeper into. On the case LEDs, the strip is your life and power,
+with flashes for novas, elites and golden drops.
+
+![Eight moments from ROOT ACCESS](docs/images/rootaccess-showcase.png)
+
+- Pick **PLAY ROOT ACCESS** on any other game's title menu, or `screen-style rootaccess`.
+- 30 frames a second on a Raspberry Pi 5, with per-tile dynamic lighting, fog of war, bloom,
+  thousands of particles and a hundred or more monsters awake.
+- Version 0.2: one class and one area so far. Your hero is saved between sessions.
+- On a PC the mouse aims: `python pc/play_rootaccess.pyw`.
+
+Controls, skills, loot, elites and the boss: **[docs/ROOTACCESS.md](docs/ROOTACCESS.md)**.
 
 ## What you need
 
@@ -96,9 +122,9 @@ Controls, rooms, weapons, chips and bosses: **[docs/CACHEPRIZES.md](docs/CACHEPR
   `lcd_script` service), and the installer checks for it.
 - Tested on a **Raspberry Pi 5** with Elecrow's Raspberry Pi OS (Debian 12 "bookworm") image.
 - An internet connection during install, if any of the packages below are missing.
-- For the games: a USB or Bluetooth gamepad (two sticks for THIRD DIMENSION's throttle and CACHE PRIZES'
-  aiming; a second pad for two players). For sound: a speaker or headphones the Pi's desktop can
-  play through.
+- For the games: a USB or Bluetooth gamepad, with two sticks and four shoulder buttons for THIRD
+  DIMENSION, CACHE PRIZES and ROOT ACCESS (and a second pad for two players in CACHE PRIZES). For
+  sound: a speaker or headphones the Pi's desktop can play through.
 
 ## Install
 
@@ -152,15 +178,16 @@ screen chip's rating. (Elecrow's stock setting asks for 40 MHz, which a Pi 5 act
 
 ## Playing on a PC
 
-OVERCLOCK also runs on Windows, macOS or Linux with Python 3.9 or newer. From this folder:
+The games also run on Windows, macOS or Linux with Python 3.9 or newer. From this folder:
 
 ```
 pip install -r pc/requirements.txt
 python pc/play_overclock.pyw
 ```
 
-For THIRD DIMENSION, run `python pc/play_overclock3d.pyw` instead, and for CACHE PRIZES
-`python pc/play_cacheprizes.pyw`. A virtual environment keeps it
+For THIRD DIMENSION, run `python pc/play_overclock3d.pyw` instead, for CACHE PRIZES
+`python pc/play_cacheprizes.pyw`, and for ROOT ACCESS `python pc/play_rootaccess.pyw`. A virtual
+environment keeps it
 tidy; [docs/OVERCLOCK.md](docs/OVERCLOCK.md#on-a-pc) has the full steps. F11 goes fullscreen, F12
 saves a screenshot and M mutes the music. The strip on the right of the window shows what the case
 LEDs would be doing. Tested on Windows 11.

@@ -32,7 +32,8 @@ BOOT_LINES = [
     ("BROADCAST SIGNAL ......... LIVE", GREY), ("", WHITE), ("TUNING TO CHANNEL 3...", ORANGE),
     ("NOW SHOWING:", WHITE), ("CACHE PRIZES", GOLD),
 ]
-GAME_LABELS = {"overclock": "OVERCLOCK", "overclock3d": "THIRD DIMENSION", "cacheprizes": "CACHE PRIZES"}
+GAME_LABELS = {"overclock": "OVERCLOCK", "overclock3d": "THIRD DIMENSION", "cacheprizes": "CACHE PRIZES",
+               "rootaccess": "ROOT ACCESS"}
 
 
 class Run:
