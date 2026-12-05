@@ -1,0 +1,7 @@
+# Settings for the PiTower scenes (pitower-gen2-v1-scenes), installed as /etc/default/pitower-screen.
+# After changing anything here:  sudo systemctl restart lcd_script
+
+# Speed of the link to the front screen. The default, 50 MHz, gives OVERCLOCK a steady 30 frames a
+# second and is inside the screen chip's rating. If the picture ever shows speckles, stripes or
+# wrong colours, go back to Elecrow's stock setting (which a Raspberry Pi 5 runs at 33.3 MHz):
+#SCREEN_SPI_HZ=40000000

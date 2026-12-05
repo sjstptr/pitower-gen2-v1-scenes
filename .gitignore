@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# OVERCLOCK on a PC keeps its scores, settings and F12 screenshots next to the launcher
+pc/save/
+pc/screenshots/

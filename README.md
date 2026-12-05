@@ -1,0 +1,200 @@
+# PiTower Gen2 Scenes
+
+New looks for the front screen and case LEDs of Elecrow's **PiTower Gen2** Raspberry Pi case, plus
+**OVERCLOCK**, a full vertical shooter you play on that little 240x320 screen with a gamepad.
+
+<p align="center">
+  <img src="docs/images/overclock-gameplay.gif" width="480" alt="OVERCLOCK on the front screen: dodging a boss's bullet fans, then a bomb">
+</p>
+
+Every scene drives the screen and the 35 case LEDs together, so the lights match what's on the
+screen. Elecrow's own stats panel stays available as the **info** scene, and nothing of Elecrow's is
+changed: `sudo ./uninstall.sh` puts the case back exactly as it was.
+
+## The scenes
+
+| christmas | matrix | aurora | swirl |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/images/scene-christmas.png" width="200" alt="christmas scene"> | <img src="docs/images/scene-matrix.png" width="200" alt="matrix scene"> | <img src="docs/images/scene-aurora.png" width="200" alt="aurora scene"> | <img src="docs/images/scene-swirl.png" width="200" alt="swirl scene"> |
+| Elecrow's stats plus Wi-Fi, network, SSD, uptime and a Christmas countdown, under twinkling lights and snow. The LEDs twinkle like old coloured bulbs, in step with the lights on screen. | Falling green code. Green rain and flicker run along the LEDs. | Northern lights over a snowy treeline. The LEDs carry the curtains' colours. | A full-spectrum colour swirl. The LEDs show the colours on a ring round its centre. |
+
+- **info**: Elecrow's stock stats panel and LED animations, unchanged.
+- **overclock**: the game (below).
+
+## OVERCLOCK
+
+A vertical shooter set inside the PiTower: five stages through the motherboard, RAM, network bus,
+cooling loop and CPU, each with a mid-boss and a boss. Four weapons to level up, bombs that fake a
+blue screen, grazing, an overclock meter, score chains, and a chip to solder onto your ship after
+every boss. On the case LEDs, explosions burst at the matching spot along the strip, bombs flash
+blue, overclock races orange, and during a boss fight the strip becomes the boss's health bar.
+
+![Twelve moments from one run of OVERCLOCK](docs/images/overclock-showcase.png)
+
+- Plug a gamepad into the Pi and press **Start** from any scene to play. **EXIT GAME** on the title
+  menu goes back to the scene you were on.
+- Xbox-style and PlayStation-style pads work as labelled; anything else can be remapped in the options.
+- Sound plays through whatever the Pi's desktop uses, Bluetooth speakers included.
+- Runs at a steady 30 frames a second on a Raspberry Pi 5, using about an eighth of one core.
+- No image or sound files: all the art is drawn in code and all the music is synthesized.
+- It runs on a PC too, in a window with a preview of the case LEDs. See [Playing on a PC](#playing-on-a-pc).
+
+Controls, weapons, chips and everything else: **[docs/OVERCLOCK.md](docs/OVERCLOCK.md)**.
+
+## What you need
+
+- An Elecrow **PiTower Gen2** case with its front screen, running **Elecrow's Raspberry Pi OS image**
+  for the case. The scenes run on top of Elecrow's software (`/opt/pitower-gen2` and its
+  `lcd_script` service), and the installer checks for it.
+- Tested on a **Raspberry Pi 5** with Elecrow's Raspberry Pi OS (Debian 12 "bookworm") image.
+- An internet connection during install, if any of the packages below are missing.
+- For OVERCLOCK: a USB or Bluetooth gamepad. For sound: a speaker or headphones the Pi's desktop can
+  play through.
+
+## Install
+
+On the Pi, in a terminal:
+
+```
+git clone https://github.com/sjstptr/pitower-gen2-v1-scenes.git
+cd pitower-gen2-v1-scenes
+sudo ./install.sh
+```
+
+The front screen switches over within a few seconds, still showing Elecrow's **info** panel. Pick a
+scene with `screen-style`.
+
+To update later: `git pull` in the same folder, then `sudo ./install.sh` again. Your scene choice,
+scores and settings are kept.
+
+### What the installer does
+
+- Installs any of these Debian packages that are missing: `python3-numpy python3-pil python3-psutil
+  python3-pygame iw fonts-dejavu-core fonts-quicksand fonts-droid-fallback fonts-urw-base35`
+  (Elecrow's image already has most of them).
+- Copies the scenes to `/opt/pitower-screen` and the `screen-style` command to `/usr/local/bin`.
+- Keeps the current scene, OVERCLOCK's scores and its settings in `/var/lib/pitower-screen`, owned by
+  the desktop user so `screen-style` works without sudo.
+- Adds a systemd override, `/etc/systemd/system/lcd_script.service.d/pitower-scenes.conf`, so Elecrow's
+  `lcd_script` service runs the scenes instead of the stock panel script.
+- Turns off Elecrow's `rgb_control` service, because the scenes drive the LEDs themselves. Scenes
+  without LED effects of their own (like **info**) run Elecrow's stock LED animations instead.
+- Adds a settings file, `/etc/default/pitower-screen`.
+
+## Switching scenes
+
+```
+screen-style              # which scene is showing
+screen-style next         # the next one (screen-style prev goes back)
+screen-style aurora       # a particular one
+screen-style list         # all of them
+```
+
+The screen changes within half a second and the choice survives reboots. Pressing **Start** on a
+gamepad jumps to OVERCLOCK from any scene.
+
+## Settings
+
+`/etc/default/pitower-screen` has one setting so far, the speed of the link to the front screen.
+The scenes run it at 50 MHz, which gives OVERCLOCK its steady 30 frames a second and is within the
+screen chip's rating. (Elecrow's stock setting asks for 40 MHz, which a Pi 5 actually runs at
+33.3 MHz.) If the picture ever shows speckles, stripes or wrong colours, uncomment the
+`SCREEN_SPI_HZ=40000000` line there and run `sudo systemctl restart lcd_script`.
+
+## Playing on a PC
+
+OVERCLOCK also runs on Windows, macOS or Linux with Python 3.9 or newer. From this folder:
+
+```
+pip install -r pc/requirements.txt
+python pc/play_overclock.pyw
+```
+
+A virtual environment keeps it tidy; [docs/OVERCLOCK.md](docs/OVERCLOCK.md#on-a-pc) has the full
+steps. F11 goes fullscreen, F12 saves a screenshot and M mutes the music. The strip on the right of
+the window shows what the case LEDs would be doing. Tested on Windows 11.
+
+## Uninstall
+
+From the folder you installed from:
+
+```
+sudo ./uninstall.sh
+```
+
+This removes the override, turns Elecrow's `rgb_control` service back on (if it was on before) and
+restarts the stock panel. It also removes `/opt/pitower-screen` and `screen-style`. OVERCLOCK's
+scores and the settings file are kept; `sudo ./uninstall.sh --purge` removes those too. The packages
+the installer added are left installed, because other software may use them.
+
+## Make your own scene
+
+A scene is a Python class in `pitower-screen/` with:
+
+- `period`: seconds between screen frames.
+- `frame(t)`: returns the next 240x320 frame as big-endian RGB565 (`common.finish()` and
+  `common.to_565()` convert numpy arrays and Pillow images). `t` is seconds on a steady clock.
+- `leds(t)` (optional): returns 35 RGB levels from 0 to 1 for the case LEDs, which are scaled down to
+  Elecrow's brightness cap. Without it, the scene gets Elecrow's stock LED animations.
+
+For example, `pitower-screen/breathe.py`:
+
+```python
+"""Breathe: the screen glows and fades through the rainbow, and the LEDs chase the colours."""
+import colorsys
+import math
+
+import numpy as np
+
+from common import H, LED_COUNT, W, finish
+
+
+class Breathe:
+    period = 1 / 20                     # 20 frames a second
+
+    def frame(self, t):
+        r, g, b = colorsys.hsv_to_rgb(t / 30 % 1, 0.8, 0.6 + 0.4 * math.sin(t))
+        return finish(np.full((H, W, 3), (r * 255, g * 255, b * 255), np.float32))
+
+    def leds(self, t):
+        return [colorsys.hsv_to_rgb((t / 30 + i / LED_COUNT) % 1, 1, 1) for i in range(LED_COUNT)]
+```
+
+Add it to `_styles()` in `pitower-screen/screen.py`:
+
+```python
+    from breathe import Breathe
+    styles = {"info": Info, ..., "swirl": Swirl, "breathe": Breathe}
+```
+
+Then try it without touching the case: `python3 pitower-screen/screen.py --preview ~/preview breathe`
+writes sample frames and a timeline of the LEDs to `~/preview` as PNGs. When it looks right, run
+`sudo ./install.sh` and `screen-style breathe`.
+
+A scene that crashes falls back to **info** rather than taking the screen down;
+`journalctl -u lcd_script` shows why. A pygame-based scene running inside the service needs
+`SDL_VIDEODRIVER=dummy` and `SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1` (see `overclock_scene.py`).
+
+## Troubleshooting
+
+- **The screen still shows the stock panel or goes blank:** `systemctl status lcd_script` and
+  `journalctl -u lcd_script -n 50` say what happened. `sudo ./uninstall.sh` always gets you back to stock.
+- **Start doesn't launch OVERCLOCK:** the shortcut listens for a gamepad's standard Start button.
+  Pick the game with `screen-style overclock` instead, then set up the pad's buttons in
+  **OPTIONS > CONTROLLER SET UP**.
+- **No sound:** check that a video plays with sound on the Pi's desktop. OVERCLOCK plays through the
+  desktop user's sound server, so it's silent if nobody is logged in to the desktop.
+- **Speckles or wrong colours on the screen:** see [Settings](#settings).
+- **After uninstalling, Elecrow's panel stays blank or the LEDs stay off:** Elecrow's scripts crash
+  when the Pi's language setting isn't UTF-8. Raspberry Pi Configuration's plain `en_US`, for one, is
+  Latin-1. `uninstall.sh` spots this and says how to fix it: in `sudo raspi-config`, under
+  Localisation Options, Locale, pick a UTF-8 locale such as `en_US.UTF-8`, then reboot. The scenes
+  themselves work with any language setting.
+
+## Credits and licence
+
+Made by [sjstptr](https://github.com/sjstptr). MIT licence; see [LICENSE](LICENSE).
+
+Not affiliated with or endorsed by Elecrow. PiTower is Elecrow's product; Raspberry Pi is a trademark
+of Raspberry Pi Ltd. The **info** scene runs Elecrow's own panel code from their image, which isn't
+included here.

@@ -1,0 +1,5 @@
+# Everything here runs on a Raspberry Pi, so keep Unix line endings even in a Windows checkout.
+* text=auto eol=lf
+*.png binary
+*.gif binary
+*.ico binary

@@ -1,0 +1,402 @@
+#!/usr/bin/python3
+"""PiTower Gen2 front screen and case LEDs, with switchable scenes.
+
+Scenes, in `screen-style next` order:
+  info       Elecrow's stock stats panel; the LEDs run Elecrow's stock animation cycle
+  christmas  the stock stats plus Wi-Fi/SSD/uptime extras under twinkling lights and snow;
+             the LEDs twinkle like old coloured bulbs, in step with the lights on screen
+  matrix     falling green code; green rain and flicker on the LEDs
+  aurora     northern lights over a snowy treeline; the LEDs carry the curtains' colours
+  swirl      a full-spectrum colour swirl; the LEDs show the colours on a ring round its centre
+  overclock  OVERCLOCK, a shooter played with a gamepad; the LEDs react to the action. Start on a
+             gamepad jumps into it from any other scene, and EXIT GAME on its title menu goes back
+
+A scene is a class with
+  period     seconds between screen frames
+  frame(t)   a 240x320 big-endian RGB565 array; t is seconds on a steady clock
+  leds(t)    optional: a (35, 3) array of 0..1 levels for the case LEDs, scaled to Elecrow's
+             brightness cap. Scenes without it get Elecrow's stock LED cycle.
+To add one, write its module and list it in _styles(); `screen-style` picks up the new list.
+
+Pick a scene with `screen-style` (it writes /var/lib/pitower-screen/style); this program
+notices the change within half a second.
+
+`screen.py --preview DIR [NAME ...]` renders sample frames and an LED timeline for each
+scene to PNGs without touching the hardware.
+"""
+import logging
+import os
+import select
+import struct
+import sys
+import threading
+import time
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+from common import LED_COUNT, STOCK_DIR, H, W, stock, to_565, write_style
+
+STATE_FILE = os.environ.get("SCREEN_STYLE_FILE", "/var/lib/pitower-screen/style")
+LIST_FILE = os.path.join(os.path.dirname(STATE_FILE), "styles")     # read by screen-style
+CASE_MCU = 0x2D
+LED_PERIOD = 0.05                                                    # Elecrow's LED frame time
+# The Pi 5's SPI clock is 200 MHz divided by an even number, so the stock driver's 40 MHz really runs
+# at 33.3 MHz (37 ms a frame). 50 MHz (25 ms a frame) is inside the ST7789's 62.5 MHz rating.
+# SCREEN_SPI_HZ=40000000 in /etc/default/pitower-screen puts the stock speed back.
+SPI_HZ = int(os.environ.get("SCREEN_SPI_HZ", "50000000"))
+log = logging.getLogger("pitower-screen")
+
+
+class Screen:
+    """Stock LCD driver for setup, plus a fast full-frame write."""
+
+    def __init__(self):
+        import LCD_2inch8
+        self.disp = LCD_2inch8.LCD_2inch8()
+        self.disp.Init()
+        self.disp.SPI.max_speed_hz = SPI_HZ
+
+    def splash(self, path):
+        try:
+            self.disp.ShowImage(Image.open(path))
+        except Exception as e:
+            log.warning("splash failed: %s", e)
+
+    def show(self, frame565):
+        d = self.disp
+        d.command(0x36)
+        d.data(0x00)  # portrait, same as the stock driver for 240x320 images
+        d.SetWindows(0, 0, W, H)
+        d.digital_write(d.DC_PIN, True)
+        d.SPI.writebytes2(frame565.tobytes())
+
+
+class StockLeds:
+    """Elecrow's 11 LED animations, 15 s each, in the order rgb_control.py cycles them."""
+
+    SECONDS = 15.0
+    METHODS = ("rainbow_gradient", "rainbow_flow_forward", "rainbow_flow_backward", "rainbow_trail",
+               "rainbow_trail_forward_on", "rainbow_trail_backward_on", "green_base_forward",
+               "green_base_backward", "color_run", "grb_fill", "breathing_rainbow")   # AnimationMode order
+
+    def __init__(self, anim, color):
+        self.anim, self.Color = anim, color
+        self.mode, self.until = -1, 0.0
+
+    def step(self, now):
+        a = self.anim
+        if now >= self.until:
+            self.mode, self.until = (self.mode + 1) % len(self.METHODS), now + self.SECONDS
+            # What LedAnimator.run_animation resets before each mode.
+            a.flow_offset, a.color_index, a.frame_counter, a.hue_offset = 0.0, 0, 0, 0.0
+            a.grb_color_index, a.grb_position = 0, 0
+            a.breathing_brightness, a.breathing_direction, a.breathing_color_index = 1.0, -1, 0
+            a._pixel_buffer = [self.Color(0, 0, 0)] * a.led_count
+        getattr(a, self.METHODS[self.mode])()          # draws and shows on its own
+
+
+class Leds:
+    """The case's WS2812 LEDs on SPI1, opened through Elecrow's rgb_control.py."""
+
+    def __init__(self):
+        import rgb_control       # creating its LedAnimator also makes SIGTERM/SIGINT turn the LEDs off on exit
+        self.anim = rgb_control.LedAnimator(led_count=LED_COUNT, spi_bus=1, spi_device=0)
+        self.stock = StockLeds(self.anim, rgb_control.Color)
+        self.cap = self.anim.brightness                 # Elecrow's 25 of 255
+        self._write = self.anim.strip._backend.write
+
+    def show(self, rgb):
+        a = np.rint(np.clip(np.asarray(rgb, np.float32), 0, 1) * self.cap)
+        self._write(a[:, (1, 0, 2)].astype(np.uint8))   # the strip wants GRB
+
+
+class Info:
+    """The stock panel, refreshed every 2 s like the original."""
+
+    period = 2.0
+
+    def __init__(self):
+        self.bg = stock.load_and_fit_image(os.path.join(STOCK_DIR, "Pictures", "bj-03.png"), (W, H))
+        stock.init_network_speed()
+
+    def frame(self, t):
+        cpu, mem = stock.get_cpu_info(), stock.get_memory_info()
+        disk, net = stock.get_disk_info("/"), stock.get_network_speed()
+        img = self.bg.copy() if self.bg else Image.new("RGB", (W, H), "BLACK")
+        stock.draw_text_overlay(ImageDraw.Draw(img), cpu, mem, disk, net)
+        return to_565(img)
+
+
+def _styles():
+    from aurora import Aurora
+    from christmas import Christmas
+    from matrix import Matrix
+    from swirl import Swirl
+    styles = {"info": Info, "christmas": Christmas, "matrix": Matrix, "aurora": Aurora, "swirl": Swirl}
+    try:
+        from overclock_scene import Overclock      # needs python3-pygame; the other scenes don't
+        styles["overclock"] = Overclock
+    except Exception:
+        log.exception("OVERCLOCK unavailable")
+    return styles
+
+
+STYLES = _styles()
+
+
+def read_style():
+    try:
+        with open(STATE_FILE) as f:
+            s = f.read().strip().lower()
+        return s if s in STYLES else "info"
+    except OSError:
+        return "info"
+
+
+def state_stamp():
+    try:
+        st = os.stat(STATE_FILE)
+        return (st.st_ino, st.st_mtime_ns)
+    except OSError:
+        return None
+
+
+def publish_styles():
+    """Write the scene list for screen-style, if it changed."""
+    text = "".join(s + "\n" for s in STYLES)
+    try:
+        with open(LIST_FILE) as f:
+            if f.read() == text:
+                return
+    except OSError:
+        pass
+    try:
+        with open(LIST_FILE + ".tmp", "w") as f:
+            f.write(text)
+        os.chmod(LIST_FILE + ".tmp", 0o644)
+        os.replace(LIST_FILE + ".tmp", LIST_FILE)
+    except OSError as e:
+        log.warning("couldn't write %s: %s", LIST_FILE, e)
+
+
+PREVIEW_SHOTS = {"info": (0,), "christmas": (0.5, 2.0), "matrix": (7.5,), "aurora": (2, 8, 16),
+                 "swirl": (0, 3, 10, 20), "overclock": (1, 6)}
+PREVIEW_LED_SECONDS = 12
+
+
+def preview(outdir, names):
+    """Simulate each scene on a fake clock: screen PNGs at a few moments, and an LED timeline
+    (one row per LED frame, time running down, drawn with gamma so it reads like the real LEDs)."""
+    os.makedirs(outdir, exist_ok=True)
+
+    def save(arr565, name):
+        v = arr565.astype(np.uint16)
+        rgb = np.stack([(v >> 8) & 0xF8, (v >> 3) & 0xFC, (v << 3) & 0xF8], -1).astype(np.uint8)
+        Image.fromarray(rgb).resize((W * 2, H * 2), Image.NEAREST).save(os.path.join(outdir, name))
+
+    for name, cls in STYLES.items():
+        if names and name not in names:
+            continue
+        view = cls()
+        has_leds = hasattr(view, "leds")
+        shots = sorted(PREVIEW_SHOTS.get(name, (0,)))
+        end = max(shots[-1], PREVIEW_LED_SECONDS if has_leds else 0) + 1e-6   # summed periods drift a little
+        t_frame = t_led = 0.0
+        frame_s = led_s = 0.0
+        frames, rows = 0, []
+        while min(t_frame, t_led if has_leds else float("inf")) <= end:
+            if not has_leds or t_frame <= t_led:
+                t0 = time.perf_counter()
+                f = view.frame(t_frame)
+                frame_s, frames = frame_s + time.perf_counter() - t0, frames + 1
+                while shots and t_frame >= shots[0] - 1e-9:
+                    save(f, f"{name}-{shots.pop(0):04.1f}s.png")
+                t_frame += view.period
+            else:
+                t0 = time.perf_counter()
+                rows.append(np.clip(np.asarray(view.leds(t_led), np.float32), 0, 1))
+                led_s += time.perf_counter() - t0
+                t_led += LED_PERIOD
+        msg = f"{name:10s} {frame_s / frames * 1000:6.2f} ms/frame"
+        if rows:
+            strip = np.stack(rows) ** (1 / 2.2) * 255
+            img = np.repeat(np.repeat(strip, 2, axis=0), 8, axis=1)
+            img[:, 7::8] = 0                                  # gaps between LEDs
+            Image.fromarray(img.astype(np.uint8)).save(os.path.join(outdir, f"{name}-leds.png"))
+            msg += f"   LEDs {led_s / len(rows) * 1000:5.2f} ms/frame"
+        print(msg)
+
+
+class PadWatcher(threading.Thread):
+    """Start on any gamepad launches OVERCLOCK, whatever scene is showing.
+
+    Reads the kernel's input events for every device that also has a joystick (jsN) node. It
+    doesn't grab them, so the game still sees the same presses once it's running."""
+
+    EVENT = struct.Struct("llHHi")          # struct input_event on 64-bit Linux
+    EV_KEY, BTN_START = 0x01, 0x13B
+    GAME = "overclock"
+
+    def __init__(self):
+        super().__init__(daemon=True, name="pad-watcher")
+        self.files = {}
+
+    @staticmethod
+    def _pads():
+        found = set()
+        try:
+            with open("/proc/bus/input/devices") as f:
+                for line in f:
+                    if line.startswith("H: Handlers="):
+                        names = line.split("=", 1)[1].split()
+                        if any(n.startswith("js") for n in names):
+                            found.update("/dev/input/" + n for n in names if n.startswith("event"))
+        except OSError:
+            pass
+        return found
+
+    def _rescan(self):
+        pads = self._pads()
+        for path in list(self.files):
+            if path not in pads:
+                self.files.pop(path).close()
+        for path in pads - set(self.files):
+            try:
+                self.files[path] = open(path, "rb", buffering=0)
+                log.info("gamepad on %s: Start launches %s", path, self.GAME)
+            except OSError as e:
+                log.warning("can't read gamepad %s: %s", path, e)
+
+    def _pressed_start(self, f):
+        data = f.read(self.EVENT.size * 64)
+        for i in range(0, len(data) - self.EVENT.size + 1, self.EVENT.size):
+            _, _, etype, code, value = self.EVENT.unpack_from(data, i)
+            if etype == self.EV_KEY and code == self.BTN_START and value == 1:
+                return True
+        return False
+
+    def run(self):
+        next_scan = 0.0
+        while True:
+            if time.monotonic() >= next_scan:
+                self._rescan()
+                next_scan = time.monotonic() + 2.0
+            if not self.files:
+                time.sleep(2.0)
+                continue
+            try:
+                ready, _, _ = select.select(list(self.files.values()), [], [], 2.0)
+            except (OSError, ValueError):
+                next_scan = 0.0
+                continue
+            for f in ready:
+                try:
+                    start = self._pressed_start(f)
+                except OSError:               # unplugged
+                    next_scan = 0.0
+                    continue
+                if start and read_style() != self.GAME and self.GAME in STYLES:
+                    try:
+                        write_style(self.GAME)
+                    except OSError as e:
+                        log.warning("couldn't switch to %s: %s", self.GAME, e)
+
+
+def retire(view):
+    """Let a scene that's being replaced tidy up (OVERCLOCK stops its sound)."""
+    close = getattr(view, "close", None)
+    if close:
+        try:
+            close()
+        except Exception:
+            log.exception("closing a scene failed")
+
+
+def make_scene(name, previous):
+    """A new scene object, or None if it won't start. Scenes that offer a way out (OVERCLOCK's
+    EXIT GAME) are told which scene to go back to."""
+    try:
+        view = STYLES[name]()
+    except Exception:
+        log.exception("%s failed to start", name)
+        return None
+    if hasattr(view, "previous") and previous:
+        view.previous = previous
+    return view
+
+
+def main():
+    if len(sys.argv) > 2 and sys.argv[1] == "--preview":
+        return preview(sys.argv[2], sys.argv[3:])
+
+    scr = Screen()
+    scr.splash(os.path.join(STOCK_DIR, "LCD_Module_RPI_code", "RaspberryPi", "python", "pic", "LCD_2inch8.png"))
+    # Same handshake the stock script sends to the case controller after starting the LCD.
+    stock.bus.write_i2c_block_data(CASE_MCU, 0x00, [0xFF, 0xFF])
+    time.sleep(0.1)
+    stock.bus.write_i2c_block_data(CASE_MCU, 0x00, [0xFF, 0xF9])
+    time.sleep(0.1)
+    try:
+        leds = Leds()
+    except Exception:
+        log.exception("case LEDs unavailable; running the screen only")
+        leds = None
+    publish_styles()
+    if "overclock" in STYLES:
+        PadWatcher().start()
+
+    start = time.monotonic()
+    style, stamp = read_style(), state_stamp()
+    view = make_scene(style, None)
+    if view is None:
+        style, view = "info", Info()
+    scene_leds = True
+    log.info("style: %s", style)
+    next_frame = next_led = next_check = time.monotonic()
+    while True:
+        now = time.monotonic()
+        t = now - start
+        if now >= next_check:
+            next_check = now + 0.5
+            s = state_stamp()
+            if s != stamp:
+                stamp, new = s, read_style()
+                if new != style:
+                    retire(view)                     # before the new scene starts: they may share the sound device
+                    fresh = make_scene(new, style)
+                    if fresh is None:
+                        new, fresh = "info", Info()
+                    style, view, scene_leds = new, fresh, True
+                    next_frame = now
+                    log.info("style: %s", style)
+        if leds and now >= next_led:
+            next_led = max(next_led + LED_PERIOD, now)
+            if scene_leds and hasattr(view, "leds"):
+                try:
+                    leds.show(view.leds(t))
+                except Exception:
+                    log.exception("%s LEDs failed; stock LED cycle instead", style)
+                    scene_leds = False
+            else:
+                try:
+                    leds.stock.step(now)
+                except Exception:
+                    log.exception("stock LED cycle failed; LEDs left as they are")
+                    leds = None
+        if now >= next_frame:
+            try:
+                scr.show(view.frame(t))
+            except Exception:
+                if style == "info":
+                    raise
+                log.exception("%s failed; falling back to info", style)
+                retire(view)
+                style, view = "info", Info()
+            next_frame = max(next_frame + view.period, now)
+        wake = min(next_frame, next_check, next_led if leds else next_frame)
+        time.sleep(max(0.0, wake - time.monotonic()))
+
+
+if __name__ == "__main__":
+    main()

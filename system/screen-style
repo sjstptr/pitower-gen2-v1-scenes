@@ -1,0 +1,31 @@
+#!/bin/bash
+# screen-style            show the current front-screen and LED scene
+# screen-style next|prev  move through the scenes
+# screen-style NAME       pick one (screen-style list shows the names)
+# screen-style list       list the scenes
+set -euo pipefail
+DIR=/var/lib/pitower-screen
+FILE=$DIR/style
+STYLES=()
+# screen.py writes its scene list here when it starts.
+[[ -r $DIR/styles ]] && mapfile -t STYLES < <(grep -v '^[[:space:]]*$' "$DIR/styles")
+(( ${#STYLES[@]} )) || STYLES=(info christmas matrix aurora swirl overclock)
+
+cur=$(tr -d '[:space:]' < "$FILE" 2>/dev/null || true)
+pos=0
+for i in "${!STYLES[@]}"; do [[ ${STYLES[$i]} == "$cur" ]] && pos=$i; done
+cur=${STYLES[$pos]}
+
+case "${1:-}" in
+  "" | status) echo "$cur"; exit 0 ;;
+  list) printf '%s\n' "${STYLES[@]}"; exit 0 ;;
+  next) new=${STYLES[$(( (pos + 1) % ${#STYLES[@]} ))]} ;;
+  prev) new=${STYLES[$(( (pos - 1 + ${#STYLES[@]}) % ${#STYLES[@]} ))]} ;;
+  *)
+    new=$1
+    [[ " ${STYLES[*]} " == *" $new "* ]] || { echo "unknown style '$new' (try: ${STYLES[*]})" >&2; exit 1; }
+    ;;
+esac
+
+printf '%s\n' "$new" > "$FILE.tmp" && mv -f "$FILE.tmp" "$FILE"
+echo "$new"
