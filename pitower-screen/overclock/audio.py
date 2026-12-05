@@ -179,14 +179,14 @@ def _render(spec):
         j = min(len(out), i + len(sig))
         out[i:j] += sig[: j - i] * vol
 
-    def note(m, steps, wave, duty, vol, at, dec=None, sus=0.7, vib=0.0):
+    def note(m, steps, wave, duty, vol, at, dec=None, sus=0.7, vib=0.0, det=0.0, att=0.004):
         dur = steps * step
         n = int(SR * dur)
-        f = mfreq(m)
+        f = mfreq(m) * (1 + det)
         if vib:
             t = np.arange(n) / SR
             f = f * (1 + vib * np.sin(2 * np.pi * 5.5 * t) * np.clip((t - 0.12) * 6, 0, 1))
-        sig = osc(f, dur, wave, duty) * env(n, 0.004, dec, sus, min(0.03, dur / 3))
+        sig = osc(f, dur, wave, duty) * env(n, att, dec, sus, min(0.03, dur / 3))
         put(at, sig, vol)
 
     # drums
@@ -194,6 +194,10 @@ def _render(spec):
     snare = (smooth(noise(0.14), 2) * 0.9 + osc(190, 0.14, "tri") * 0.4) * expdecay(int(SR * 0.14), 0.04)
     hat = np.diff(noise(0.035), prepend=0) * expdecay(int(SR * 0.035), 0.008)
     style = spec["drums"]
+    if style == "gated":
+        n_g = int(SR * 0.24)
+        gated = (smooth(noise(0.24), 3) * 0.9 + osc(185, 0.24, "tri") * 0.3) * np.where(
+            np.arange(n_g) < SR * 0.17, 0.9, np.linspace(0.9, 0, n_g))
     for bar in range(bars):
         b = bar * 16
         if style == "half":
@@ -202,6 +206,8 @@ def _render(spec):
             pats = {"k": [0, 6, 10], "s": [4, 12], "h": list(range(0, 16, 2)) + [15]}
         elif style == "boss":
             pats = {"k": [0, 4, 8, 12, 14], "s": [4, 12], "h": list(range(16))}
+        elif style == "gated":                 # four on the floor, big snare (OVERCLOCK: THIRD DIMENSION)
+            pats = {"k": [0, 4, 8, 12], "s": [4, 12], "h": list(range(16)), "big": True}
         else:
             pats = {"k": [0, 8, 10], "s": [4, 12], "h": list(range(0, 16, 2))}
         if bar % 8 == 7:
@@ -209,7 +215,7 @@ def _render(spec):
         for k in pats["k"]:
             put(b + k, kick, 0.55)
         for k in pats["s"]:
-            put(b + k, snare, 0.3)
+            put(b + k, gated if pats.get("big") and k in (4, 12) else snare, 0.3)
         for k in pats["h"]:
             put(b + k, hat, 0.12 if k % 4 == 2 else 0.07)
 
@@ -218,10 +224,23 @@ def _render(spec):
         root, iv = chord(prog[bar % len(prog)])
         base = 36 + ((root - 4) % 12) + 4      # around E2..D#3
         b = bar * 16
-        for k in range(0, 16, 2):
-            m = base + (12 if k in (6, 14) else 0)
-            note(m, 2, "tri", 0.5, 0.42, b + k, dec=0.12, sus=0.6)
-            note(m, 1, "square", 0.5, 0.05, b + k, dec=0.04, sus=0.0)
+        if spec.get("bass") == "octave":       # pulsing synthwave bass: root and octave in eighths
+            for k in range(0, 16, 2):
+                m = base + (12 if k % 4 == 2 else 0)
+                note(m, 2, "saw", 0.5, 0.16, b + k, dec=0.09, sus=0.35)
+                note(m, 2, "saw", 0.5, 0.12, b + k, dec=0.09, sus=0.35, det=0.007)
+                note(m - 12, 2, "tri", 0.5, 0.3, b + k, dec=0.12, sus=0.5)
+        else:
+            for k in range(0, 16, 2):
+                m = base + (12 if k in (6, 14) else 0)
+                note(m, 2, "tri", 0.5, 0.42, b + k, dec=0.12, sus=0.6)
+                note(m, 1, "square", 0.5, 0.05, b + k, dec=0.04, sus=0.0)
+        if spec.get("pad"):                    # slow detuned-saw chords, a bar at a time
+            for i in iv[:3]:
+                m = 60 + (root % 12) + i
+                m = m - 12 if m > 71 else m
+                for det in (-0.006, 0.006):
+                    note(m, 16, "saw", 0.5, spec["pad"], b, sus=0.8, det=det, att=0.12)
         if spec["arp"]:
             tones = [60 + ((root - 0) % 12) + i for i in iv]
             tones = [t if t < 76 else t - 12 for t in tones]
@@ -255,7 +274,12 @@ def _render(spec):
                     prev = pick(prev + rr.choice((-3, -2, -1, 1, 2, 3)), root, iv, strong)
                     if end_root and bi == 1 and j == len(rhythm) - 1:
                         prev = min((m for m in range(64, 86) if m % 12 == root), key=lambda m: abs(m - prev))
-                    note(prev, ln, "square", 0.25, 0.17, bar * 16 + on, dec=0.25, sus=0.55, vib=0.006)
+                    lw = spec.get("lead_wave", "square")
+                    note(prev, ln, lw, 0.25, 0.17 if lw == "square" else 0.12, bar * 16 + on, dec=0.25, sus=0.55,
+                         vib=0.006)
+                    if spec.get("lead_det"):
+                        note(prev, ln, lw, 0.25, 0.08, bar * 16 + on, dec=0.25, sus=0.55, vib=0.006,
+                             det=spec["lead_det"])
 
         ra, rb = r.choice(RHYTHMS), r.choice(RHYTHMS)
         sa, sb = r.randrange(10 ** 6), r.randrange(10 ** 6)
@@ -288,8 +312,9 @@ def _jingle(kind):
 
 
 class Audio:
-    def __init__(self, enabled=True):
+    def __init__(self, enabled=True, songs=None, sfx=None):
         self.enabled = False
+        self.songs = songs or SONGS
         self.music_vol, self.sfx_vol = 0.55, 0.8
         self.current = None
         self.last = {}
@@ -307,7 +332,7 @@ class Audio:
         except Exception:
             return
         self.enabled = True
-        self.sounds = {k: self._sound(v) for k, v in _sfx().items()}
+        self.sounds = {k: self._sound(v) for k, v in (sfx or _sfx)().items()}
         for j in ("clear", "over", "start"):
             self.sounds["j_" + j] = self._sound(_jingle(j))
 
@@ -343,7 +368,7 @@ class Audio:
             return
         snd = self._songs.get(name)
         if snd is None:
-            snd = self._songs[name] = self._sound(_render(SONGS[name]))
+            snd = self._songs[name] = self._sound(_render(self.songs[name]))
         self.music_ch.set_volume(self.music_vol)
         self.music_ch.play(snd, loops=-1)
 
@@ -389,6 +414,6 @@ class Audio:
         for n in names:
             if n not in self._songs:
                 try:
-                    self._songs[n] = self._sound(_render(SONGS[n]))
+                    self._songs[n] = self._sound(_render(self.songs[n]))
                 except Exception:
                     pass

@@ -10,6 +10,8 @@ Scenes, in `screen-style next` order:
   swirl      a full-spectrum colour swirl; the LEDs show the colours on a ring round its centre
   overclock  OVERCLOCK, a shooter played with a gamepad; the LEDs react to the action. Start on a
              gamepad jumps into it from any other scene, and EXIT GAME on its title menu goes back
+  overclock3d  OVERCLOCK: THIRD DIMENSION, the tunnel-flying sequel for twin-stick pads. Each game's
+             title menu can swap to the other; Start on a pad opens whichever was played last
 
 A scene is a class with
   period     seconds between screen frames
@@ -139,6 +141,11 @@ def _styles():
         styles["overclock"] = Overclock
     except Exception:
         log.exception("OVERCLOCK unavailable")
+    try:
+        from overclock3d_scene import Overclock3D
+        styles["overclock3d"] = Overclock3D
+    except Exception:
+        log.exception("OVERCLOCK: THIRD DIMENSION unavailable")
     return styles
 
 
@@ -181,7 +188,7 @@ def publish_styles():
 
 
 PREVIEW_SHOTS = {"info": (0,), "christmas": (0.5, 2.0), "matrix": (7.5,), "aurora": (2, 8, 16),
-                 "swirl": (0, 3, 10, 20), "overclock": (1, 6)}
+                 "swirl": (0, 3, 10, 20), "overclock": (1, 6), "overclock3d": (1, 6)}
 PREVIEW_LED_SECONDS = 12
 
 
@@ -229,14 +236,23 @@ def preview(outdir, names):
 
 
 class PadWatcher(threading.Thread):
-    """Start on any gamepad launches OVERCLOCK, whatever scene is showing.
+    """Start on any gamepad launches an OVERCLOCK game (the one played last), whatever scene is showing.
 
     Reads the kernel's input events for every device that also has a joystick (jsN) node. It
     doesn't grab them, so the game still sees the same presses once it's running."""
 
     EVENT = struct.Struct("llHHi")          # struct input_event on 64-bit Linux
     EV_KEY, BTN_START = 0x01, 0x13B
-    GAME = "overclock"
+    GAMES = ("overclock", "overclock3d")
+
+    @property
+    def GAME(self):
+        try:
+            from overclock_scene import last_game
+            name = last_game()
+        except Exception:
+            name = "overclock"
+        return name if name in STYLES else next((g for g in self.GAMES if g in STYLES), "overclock")
 
     def __init__(self):
         super().__init__(daemon=True, name="pad-watcher")
@@ -296,11 +312,12 @@ class PadWatcher(threading.Thread):
                 except OSError:               # unplugged
                     next_scan = 0.0
                     continue
-                if start and read_style() != self.GAME and self.GAME in STYLES:
+                game = self.GAME
+                if start and read_style() not in self.GAMES and game in STYLES:
                     try:
-                        write_style(self.GAME)
+                        write_style(game)
                     except OSError as e:
-                        log.warning("couldn't switch to %s: %s", self.GAME, e)
+                        log.warning("couldn't switch to %s: %s", game, e)
 
 
 def retire(view):
@@ -315,7 +332,8 @@ def retire(view):
 
 def make_scene(name, previous):
     """A new scene object, or None if it won't start. Scenes that offer a way out (OVERCLOCK's
-    EXIT GAME) are told which scene to go back to."""
+    EXIT GAME) are told which scene to go back to; swapping from one game to the other keeps the
+    scene from before the first game."""
     try:
         view = STYLES[name]()
     except Exception:
@@ -343,7 +361,7 @@ def main():
         log.exception("case LEDs unavailable; running the screen only")
         leds = None
     publish_styles()
-    if "overclock" in STYLES:
+    if any(g in STYLES for g in PadWatcher.GAMES):
         PadWatcher().start()
 
     start = time.monotonic()
@@ -364,7 +382,8 @@ def main():
                 stamp, new = s, read_style()
                 if new != style:
                     retire(view)                     # before the new scene starts: they may share the sound device
-                    fresh = make_scene(new, style)
+                    back = getattr(view, "previous", None) if getattr(view, "is_game", False) else style
+                    fresh = make_scene(new, back)
                     if fresh is None:
                         new, fresh = "info", Info()
                     style, view, scene_leds = new, fresh, True

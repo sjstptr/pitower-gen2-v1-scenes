@@ -2,13 +2,16 @@
 
 Needs pygame on the Pi (python3-pygame, which Pi OS ships) and a USB or Bluetooth gamepad.
 High scores and settings are kept in /var/lib/pitower-screen/overclock.json. EXIT GAME on the
-title menu goes back to the scene that was showing before (screen.py sets `previous`).
+title menu goes back to the scene that was showing before (screen.py sets `previous`), and the
+title menu can swap to the other OVERCLOCK game (overclock3d_scene.py, THIRD DIMENSION).
 
 Sound: the case has no speaker, so the game plays through the desktop's sound server (PipeWire),
 i.e. whatever speaker the Pi is using, Bluetooth included. Without a desktop session it's silent.
 After IDLE_QUIET seconds of nobody touching the pad on the title screen or demo it goes quiet, and
 any button brings the sound back. screen.py calls close() when another scene takes over.
 """
+import importlib
+import importlib.util
 import logging
 import os
 import threading
@@ -19,10 +22,10 @@ import numpy as np
 from common import LED_COUNT, rgb_to_565
 
 STATE_DIR = os.path.dirname(os.environ.get("SCREEN_STYLE_FILE", "/var/lib/pitower-screen/style"))
-SAVE = os.path.join(STATE_DIR, "overclock.json")
-SNAP = os.path.join(STATE_DIR, "overclock-snap")   # touch this file and the next frame is saved as overclock-snap.png
+LAST_GAME = os.path.join(STATE_DIR, "last-game")    # which game Start on a pad launches
 STEP = 1.0 / 60
 IDLE_QUIET = 90
+GAMES = ("overclock", "overclock3d")
 log = logging.getLogger("pitower-screen")
 
 
@@ -37,8 +40,21 @@ def _sound_server():
     return "unix:" + path if uid and os.path.exists(path) else None
 
 
+def last_game():
+    try:
+        with open(LAST_GAME) as f:
+            name = f.read().strip()
+        return name if name in GAMES else GAMES[0]
+    except OSError:
+        return GAMES[0]
+
+
 class Overclock:
     period = 1.0 / 30          # the SPI link to the screen manages about 30 full frames a second
+    is_game = True
+    NAME = "overclock"         # scene name, and the package the game lives in
+    OTHER = "overclock3d"      # the game the title menu can swap to
+    SONGS = ["title", "stage0", "boss", "stage1", "stage2", "stage3", "stage4", "final"]
 
     def __init__(self, previous="info"):
         os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
@@ -53,17 +69,20 @@ class Overclock:
         pygame.display.init()
         pygame.joystick.init()
         pygame.display.set_mode((1, 1))
-        from overclock.controls import Controls
-        from overclock.game import Game
-        from overclock.leds import GameLeds
+        Controls = importlib.import_module(self.NAME + ".controls").Controls
+        GameLeds = importlib.import_module(self.NAME + ".leds").GameLeds
         self.pg = pygame
         self.previous = previous
-        self.game = Game("pi", audio=bool(server), save_path=SAVE, max_sparks=160)
+        self.save_path = os.path.join(STATE_DIR, self.NAME + ".json")
+        self.snap = os.path.join(STATE_DIR, self.NAME + "-snap")   # touch it: the next frame is saved as -snap.png
+        self.game = self.make_game(bool(server))
+        if importlib.util.find_spec(self.OTHER) is not None:
+            self.game.switch_to = self.OTHER
         audio = self.game.audio
-        log.info("overclock: sound %s", "through " + server if audio.enabled else "off")
+        log.info("%s: sound %s", self.NAME, "through " + server if audio.enabled else "off")
         if audio.enabled:
-            threading.Thread(target=audio.prerender, daemon=True, name="overclock-music",
-                             args=(["title", "stage0", "boss", "stage1", "stage2", "stage3", "stage4", "final"],)).start()
+            threading.Thread(target=audio.prerender, daemon=True, name=self.NAME + "-music",
+                             args=(self.SONGS,)).start()
         self.last_input = None
         self.ctl = Controls(self.game.save.data.get("pad"), keyboard=False)
         self.game.controls = self.ctl
@@ -72,16 +91,25 @@ class Overclock:
         self.left = False
         self.stats_from, self.frames, self.busy = time.monotonic(), 0, 0.0
         self.logged_presses = 0
+        try:
+            with open(LAST_GAME, "w") as f:
+                f.write(self.NAME + "\n")
+        except OSError:
+            pass
+
+    def make_game(self, audio):
+        from overclock.game import Game
+        return Game("pi", audio=audio, save_path=self.save_path, max_sparks=160)
 
     def _advance(self, t):
         for ev in self.pg.event.get():
             self.ctl.handle(ev)
             if ev.type in (self.pg.JOYBUTTONDOWN, self.pg.JOYHATMOTION) and self.logged_presses < 40:
                 self.logged_presses += 1            # the first few presses, to diagnose pads
-                log.info("overclock: pad %s %s (mode %s)", "button" if ev.type == self.pg.JOYBUTTONDOWN else "hat",
+                log.info("%s: pad %s %s (mode %s)", self.NAME, "button" if ev.type == self.pg.JOYBUTTONDOWN else "hat",
                          getattr(ev, "button", getattr(ev, "value", "?")), self.game.mode)
             elif ev.type in (self.pg.JOYDEVICEADDED, self.pg.JOYDEVICEREMOVED):
-                log.info("overclock: pad %s: %s", "added" if ev.type == self.pg.JOYDEVICEADDED else "removed",
+                log.info("%s: pad %s: %s", self.NAME, "added" if ev.type == self.pg.JOYDEVICEADDED else "removed",
                          self.ctl.pad_name)
         if self.clock is None:
             self.clock = self.last_input = t
@@ -97,14 +125,19 @@ class Overclock:
         if n == 4:                 # fell behind: don't try to catch up in a burst
             self.clock = t
         g.audio.set_quiet(t - self.last_input > IDLE_QUIET and (g.mode != "play" or g.demo))
-        if self.game.exit_requested and not self.left:
-            self.left = True
-            self._switch_back()
+        if not self.left:
+            if getattr(g, "switch_requested", None):
+                self.left = True
+                self._switch(g.switch_requested)
+            elif g.exit_requested:
+                self.left = True
+                self._switch(self.previous or "info")
 
-    def _switch_back(self):
+    @staticmethod
+    def _switch(name):
         from common import write_style
         try:
-            write_style(self.previous or "info")
+            write_style(name)
         except OSError:
             pass
 
@@ -117,14 +150,14 @@ class Overclock:
         del rgb
         now = time.monotonic()
         self.frames, self.busy = self.frames + 1, self.busy + now - t0
-        if self.frames % 15 == 0 and os.path.exists(SNAP):
+        if self.frames % 15 == 0 and os.path.exists(self.snap):
             try:
-                os.remove(SNAP)
-                self.pg.image.save(self.pg.transform.scale(surf, (480, 640)), SNAP + ".png")
+                os.remove(self.snap)
+                self.pg.image.save(self.pg.transform.scale(surf, (480, 640)), self.snap + ".png")
             except Exception:
-                log.exception("overclock: snapshot failed")
+                log.exception("%s: snapshot failed", self.NAME)
         if now - self.stats_from >= 60:
-            log.info("overclock: %.1f fps, %.1f ms of game work per frame, mode %s%s, pad %s",
+            log.info("%s: %.1f fps, %.1f ms of game work per frame, mode %s%s, pad %s", self.NAME,
                      self.frames / (now - self.stats_from), 1000 * self.busy / self.frames, self.game.mode,
                      " (demo)" if self.game.demo else "", self.ctl.pad_name)
             self.stats_from, self.frames, self.busy = now, 0, 0.0

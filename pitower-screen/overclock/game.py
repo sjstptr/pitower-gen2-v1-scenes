@@ -132,6 +132,8 @@ class Game:
         self.led_events = []
         self.quit_requested = False
         self.exit_requested = False     # Pi: leave the game, back to the screen's other scenes
+        self.switch_to = None           # Pi: the other OVERCLOCK game, offered on the title menu
+        self.switch_requested = None
         self.paused = False
         self.pause_i = 0
         self.idle = 0
@@ -197,7 +199,10 @@ class Game:
         unlocked = self.save.data.get("unlocked", 0)
         if unlocked > 0:
             items.append("PRACTICE  STAGE %d" % (self.practice_stage + 1))
-        items += ["OPTIONS", "HIGH SCORES", "HOW TO PLAY", "QUIT" if self.platform == "pc" else "EXIT GAME"]
+        items += ["OPTIONS", "HIGH SCORES", "HOW TO PLAY"]
+        if self.switch_to:
+            items.append("PLAY THIRD DIMENSION")
+        items.append("QUIT" if self.platform == "pc" else "EXIT GAME")
         return items
 
     def tick_title(self, inp):
@@ -240,6 +245,8 @@ class Game:
             self.set_mode("scores")
         elif item == "HOW TO PLAY":
             self.set_mode("howto")
+        elif item == "PLAY THIRD DIMENSION":
+            self.switch_requested = self.switch_to
         else:
             if self.platform == "pc":
                 self.quit_requested = True

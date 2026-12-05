@@ -1,7 +1,8 @@
 # PiTower Gen2 Scenes
 
 New looks for the front screen and case LEDs of Elecrow's **PiTower Gen2** Raspberry Pi case, plus
-**OVERCLOCK**, a full vertical shooter you play on that little 240x320 screen with a gamepad.
+two games you play on that little 240x320 screen with a gamepad: **OVERCLOCK**, a full vertical
+shooter, and its sequel **OVERCLOCK: THIRD DIMENSION**, a neon wireframe tunnel shooter for twin sticks.
 
 <p align="center">
   <img src="docs/images/overclock-gameplay.gif" width="480" alt="OVERCLOCK on the front screen: dodging a boss's bullet fans, then a bomb">
@@ -19,7 +20,7 @@ changed: `sudo ./uninstall.sh` puts the case back exactly as it was.
 | Elecrow's stats plus Wi-Fi, network, SSD, uptime and a Christmas countdown, under twinkling lights and snow. The LEDs twinkle like old coloured bulbs, in step with the lights on screen. | Falling green code. Green rain and flicker run along the LEDs. | Northern lights over a snowy treeline. The LEDs carry the curtains' colours. | A full-spectrum colour swirl. The LEDs show the colours on a ring round its centre. |
 
 - **info**: Elecrow's stock stats panel and LED animations, unchanged.
-- **overclock**: the game (below).
+- **overclock** and **overclock3d**: the games (below).
 
 ## OVERCLOCK
 
@@ -41,6 +42,28 @@ blue, overclock races orange, and during a boss fight the strip becomes the boss
 
 Controls, weapons, chips and everything else: **[docs/OVERCLOCK.md](docs/OVERCLOCK.md)**.
 
+## OVERCLOCK: THIRD DIMENSION
+
+<p align="center">
+  <img src="docs/images/overclock3d-gameplay.gif" width="300" alt="THIRD DIMENSION: threading firewalls on the synthwave grid, then a swarm of missiles against the BUS MASTER">
+</p>
+
+The sequel dives into the graphics card: five glowing wireframe tunnels down the GPU's render
+pipeline, from the PCIe lane to the shader core, each with a mid-boss and a boss. The left stick
+flies the ship around the tunnel and the right stick throttles it forward and back. Collect five
+weapons and flip between them with L1, barrel-roll through enemy fire with L2 (it recharges, and
+chips add more rolls), thread the green gaps in the firewalls, and bomb with R2. On the case LEDs the
+tunnel's rings stream along the strip and every barrel roll sweeps across it.
+
+![Eight moments from THIRD DIMENSION's five stages](docs/images/overclock3d-showcase.png)
+
+- Pick **PLAY THIRD DIMENSION** on OVERCLOCK's title menu, or `screen-style overclock3d`. Each game's
+  menu can swap to the other, and Start on a pad opens whichever you played last.
+- 30 frames a second on a Raspberry Pi 5 too, with everything drawn as projected vector lines.
+- On a PC it draws its lines at the window's resolution: `python pc/play_overclock3d.pyw`.
+
+Controls, weapons, chips and stages: **[docs/OVERCLOCK3D.md](docs/OVERCLOCK3D.md)**.
+
 ## What you need
 
 - An Elecrow **PiTower Gen2** case with its front screen, running **Elecrow's Raspberry Pi OS image**
@@ -48,7 +71,7 @@ Controls, weapons, chips and everything else: **[docs/OVERCLOCK.md](docs/OVERCLO
   `lcd_script` service), and the installer checks for it.
 - Tested on a **Raspberry Pi 5** with Elecrow's Raspberry Pi OS (Debian 12 "bookworm") image.
 - An internet connection during install, if any of the packages below are missing.
-- For OVERCLOCK: a USB or Bluetooth gamepad. For sound: a speaker or headphones the Pi's desktop can
+- For the games: a USB or Bluetooth gamepad (two sticks for THIRD DIMENSION's throttle). For sound: a speaker or headphones the Pi's desktop can
   play through.
 
 ## Install
@@ -73,7 +96,7 @@ scores and settings are kept.
   python3-pygame iw fonts-dejavu-core fonts-quicksand fonts-droid-fallback fonts-urw-base35`
   (Elecrow's image already has most of them).
 - Copies the scenes to `/opt/pitower-screen` and the `screen-style` command to `/usr/local/bin`.
-- Keeps the current scene, OVERCLOCK's scores and its settings in `/var/lib/pitower-screen`, owned by
+- Keeps the current scene, the games' scores and their settings in `/var/lib/pitower-screen`, owned by
   the desktop user so `screen-style` works without sudo.
 - Adds a systemd override, `/etc/systemd/system/lcd_script.service.d/pitower-scenes.conf`, so Elecrow's
   `lcd_script` service runs the scenes instead of the stock panel script.
@@ -91,7 +114,7 @@ screen-style list         # all of them
 ```
 
 The screen changes within half a second and the choice survives reboots. Pressing **Start** on a
-gamepad jumps to OVERCLOCK from any scene.
+gamepad jumps to OVERCLOCK from any scene (or to THIRD DIMENSION, if that's the one you played last).
 
 ## Settings
 
@@ -110,9 +133,10 @@ pip install -r pc/requirements.txt
 python pc/play_overclock.pyw
 ```
 
-A virtual environment keeps it tidy; [docs/OVERCLOCK.md](docs/OVERCLOCK.md#on-a-pc) has the full
-steps. F11 goes fullscreen, F12 saves a screenshot and M mutes the music. The strip on the right of
-the window shows what the case LEDs would be doing. Tested on Windows 11.
+For THIRD DIMENSION, run `python pc/play_overclock3d.pyw` instead. A virtual environment keeps it
+tidy; [docs/OVERCLOCK.md](docs/OVERCLOCK.md#on-a-pc) has the full steps. F11 goes fullscreen, F12
+saves a screenshot and M mutes the music. The strip on the right of the window shows what the case
+LEDs would be doing. Tested on Windows 11.
 
 ## Uninstall
 
@@ -123,7 +147,7 @@ sudo ./uninstall.sh
 ```
 
 This removes the override, turns Elecrow's `rgb_control` service back on (if it was on before) and
-restarts the stock panel. It also removes `/opt/pitower-screen` and `screen-style`. OVERCLOCK's
+restarts the stock panel. It also removes `/opt/pitower-screen` and `screen-style`. The games'
 scores and the settings file are kept; `sudo ./uninstall.sh --purge` removes those too. The packages
 the installer added are left installed, because other software may use them.
 

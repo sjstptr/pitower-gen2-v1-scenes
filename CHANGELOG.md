@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.0 (2026-12-05)
+
+- **OVERCLOCK: THIRD DIMENSION**, the sequel: a neon wireframe tunnel shooter for twin-stick pads, as
+  the **overclock3d** scene and on a PC (`pc/play_overclock3d.pyw`). Five stages down a GPU's render
+  pipeline with mid-bosses and bosses, five weapons to collect and cycle, a barrel roll with
+  recharging charges, firewalls to thread, chips that upgrade the roll, and a synthwave soundtrack.
+  Runs at 30 frames a second on the case. Guide: `docs/OVERCLOCK3D.md`.
+- Each game's title menu on the Pi can swap to the other; Start on a gamepad opens the game played last.
+- `install.sh` waits for the new scene list after an upgrade instead of showing the old one.
+
 ## 1.0.0 (2026-12-05)
 
 First public release.
