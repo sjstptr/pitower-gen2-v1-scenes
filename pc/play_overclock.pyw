@@ -155,6 +155,8 @@ def main():
         if not on:
             game.led_events.clear()
         win.present(frame, led_strip(levels if on else [], on))
+    if muted_music is not None:          # M mutes this session only
+        game.settings["music"] = muted_music
     game.save.write()
     pygame.quit()
 

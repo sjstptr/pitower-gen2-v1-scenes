@@ -22,6 +22,7 @@ WHITE, GREY, DIM = (255, 255, 255), (150, 156, 175), (90, 96, 115)
 GOLD, CYAN, RED, ORANGE, PINK = (255, 215, 90), (110, 230, 255), (255, 80, 90), (255, 160, 60), (255, 80, 220)
 GREEN = (110, 255, 150)
 
+GAME_LABELS = {"overclock": "OVERCLOCK", "overclock3d": "THIRD DIMENSION", "cacheprizes": "CACHE PRIZES"}
 BOOT_LINES = [
     ("PITOWER BIOS V2.8", WHITE), ("", WHITE),
     ("GPU: VIDEOCORE VII ......... OK", GREY), ("VRAM TEST .................. OK", GREY),
@@ -211,7 +212,7 @@ class Game:
         self.led_events = []
         self.quit_requested = False
         self.exit_requested = False        # Pi: leave the game, back to the screen's other scenes
-        self.switch_to = None              # Pi: the other OVERCLOCK game, offered on the title menu
+        self.switch_to = []                # Pi: the other OVERCLOCK games, offered on the title menu
         self.switch_requested = None
         self.paused = False
         self.pause_i = 0
@@ -306,8 +307,8 @@ class Game:
         if self.save.data.get("unlocked", 0) > 0:
             items.append("PRACTICE  STAGE %d" % (self.practice_stage + 1))
         items += ["OPTIONS", "HIGH SCORES", "HOW TO PLAY"]
-        if self.switch_to:
-            items.append("PLAY OVERCLOCK")
+        for name in self.switch_to:
+            items.append("PLAY " + GAME_LABELS.get(name, name.upper()))
         items.append("QUIT" if self.platform == "pc" else "EXIT GAME")
         return items
 
@@ -352,8 +353,10 @@ class Game:
             self.set_mode("scores")
         elif item == "HOW TO PLAY":
             self.set_mode("howto")
-        elif item == "PLAY OVERCLOCK":
-            self.switch_requested = self.switch_to
+        elif item.startswith("PLAY "):
+            for name in self.switch_to:
+                if "PLAY " + GAME_LABELS.get(name, name.upper()) == item:
+                    self.switch_requested = name
         elif self.platform == "pc":
             self.quit_requested = True
         else:

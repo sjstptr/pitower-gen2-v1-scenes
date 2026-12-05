@@ -7,7 +7,6 @@ from overclock_scene import Overclock
 
 class Overclock3D(Overclock):
     NAME = "overclock3d"
-    OTHER = "overclock"
     SONGS = ["title", "stage0", "boss", "stage1", "stage2", "stage3", "stage4", "final"]
 
     def make_game(self, audio):

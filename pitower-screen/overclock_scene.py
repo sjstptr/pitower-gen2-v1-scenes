@@ -3,7 +3,8 @@
 Needs pygame on the Pi (python3-pygame, which Pi OS ships) and a USB or Bluetooth gamepad.
 High scores and settings are kept in /var/lib/pitower-screen/overclock.json. EXIT GAME on the
 title menu goes back to the scene that was showing before (screen.py sets `previous`), and the
-title menu can swap to the other OVERCLOCK game (overclock3d_scene.py, THIRD DIMENSION).
+title menu can swap to the other OVERCLOCK games (overclock3d_scene.py, THIRD DIMENSION, and
+cacheprizes_scene.py, CACHE PRIZES).
 
 Sound: the case has no speaker, so the game plays through the desktop's sound server (PipeWire),
 i.e. whatever speaker the Pi is using, Bluetooth included. Without a desktop session it's silent.
@@ -25,7 +26,7 @@ STATE_DIR = os.path.dirname(os.environ.get("SCREEN_STYLE_FILE", "/var/lib/pitowe
 LAST_GAME = os.path.join(STATE_DIR, "last-game")    # which game Start on a pad launches
 STEP = 1.0 / 60
 IDLE_QUIET = 90
-GAMES = ("overclock", "overclock3d")
+GAMES = ("overclock", "overclock3d", "cacheprizes")
 log = logging.getLogger("pitower-screen")
 
 
@@ -53,7 +54,6 @@ class Overclock:
     period = 1.0 / 30          # the SPI link to the screen manages about 30 full frames a second
     is_game = True
     NAME = "overclock"         # scene name, and the package the game lives in
-    OTHER = "overclock3d"      # the game the title menu can swap to
     SONGS = ["title", "stage0", "boss", "stage1", "stage2", "stage3", "stage4", "final"]
 
     def __init__(self, previous="info"):
@@ -76,8 +76,8 @@ class Overclock:
         self.save_path = os.path.join(STATE_DIR, self.NAME + ".json")
         self.snap = os.path.join(STATE_DIR, self.NAME + "-snap")   # touch it: the next frame is saved as -snap.png
         self.game = self.make_game(bool(server))
-        if importlib.util.find_spec(self.OTHER) is not None:
-            self.game.switch_to = self.OTHER
+        # the title menu offers the other OVERCLOCK games that are installed
+        self.game.switch_to = [g for g in GAMES if g != self.NAME and importlib.util.find_spec(g) is not None]
         audio = self.game.audio
         log.info("%s: sound %s", self.NAME, "through " + server if audio.enabled else "off")
         if audio.enabled:

@@ -36,7 +36,8 @@ say "Removing the scenes"
 rm -rf /opt/pitower-screen
 rm -f /usr/local/bin/screen-style
 rm -f "$STATE/styles" "$STATE/rgb_control-before" "$STATE/overclock-snap" "$STATE/overclock-snap.png" \
-  "$STATE/overclock3d-snap" "$STATE/overclock3d-snap.png" "$STATE/last-game"
+  "$STATE/overclock3d-snap" "$STATE/overclock3d-snap.png" "$STATE/cacheprizes-snap" "$STATE/cacheprizes-snap.png" \
+  "$STATE/last-game"
 if $PURGE; then
   rm -rf /var/lib/pitower-screen
   rm -f /etc/default/pitower-screen

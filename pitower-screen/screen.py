@@ -10,8 +10,10 @@ Scenes, in `screen-style next` order:
   swirl      a full-spectrum colour swirl; the LEDs show the colours on a ring round its centre
   overclock  OVERCLOCK, a shooter played with a gamepad; the LEDs react to the action. Start on a
              gamepad jumps into it from any other scene, and EXIT GAME on its title menu goes back
-  overclock3d  OVERCLOCK: THIRD DIMENSION, the tunnel-flying sequel for twin-stick pads. Each game's
-             title menu can swap to the other; Start on a pad opens whichever was played last
+  overclock3d  OVERCLOCK: THIRD DIMENSION, the tunnel-flying sequel for twin-stick pads
+  cacheprizes  OVERCLOCK: CACHE PRIZES, a twin-stick arena shooter on a game show, for one or two
+             pads. Each game's title menu can swap to the others; Start on a pad opens whichever
+             was played last
 
 A scene is a class with
   period     seconds between screen frames
@@ -146,6 +148,11 @@ def _styles():
         styles["overclock3d"] = Overclock3D
     except Exception:
         log.exception("OVERCLOCK: THIRD DIMENSION unavailable")
+    try:
+        from cacheprizes_scene import CachePrizes
+        styles["cacheprizes"] = CachePrizes
+    except Exception:
+        log.exception("OVERCLOCK: CACHE PRIZES unavailable")
     return styles
 
 
@@ -188,7 +195,8 @@ def publish_styles():
 
 
 PREVIEW_SHOTS = {"info": (0,), "christmas": (0.5, 2.0), "matrix": (7.5,), "aurora": (2, 8, 16),
-                 "swirl": (0, 3, 10, 20), "overclock": (1, 6), "overclock3d": (1, 6)}
+                 "swirl": (0, 3, 10, 20), "overclock": (1, 6), "overclock3d": (1, 6),
+                 "cacheprizes": (1, 6)}
 PREVIEW_LED_SECONDS = 12
 
 
@@ -243,7 +251,7 @@ class PadWatcher(threading.Thread):
 
     EVENT = struct.Struct("llHHi")          # struct input_event on 64-bit Linux
     EV_KEY, BTN_START = 0x01, 0x13B
-    GAMES = ("overclock", "overclock3d")
+    GAMES = ("overclock", "overclock3d", "cacheprizes")
 
     @property
     def GAME(self):

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.0 (2026-12-05)
+
+- **OVERCLOCK: CACHE PRIZES**, the third game: a twin-stick arena shooter on a TV game show, for one
+  or two players, as the **cacheprizes** scene and on a PC (`pc/play_cacheprizes.pyw`). Four rounds of
+  studio rooms with door choices (FIGHT, PRIZES, WEAPONS, DANGER, and VAULTs opened with keys), nine
+  enemy types, five weapons with ammo and levels, a recharging dash, a test-pattern bomb, prizes to
+  grab, four bosses, chips per player, and a synthesized funk soundtrack with applause and a laugh
+  track. A second pad joins as 2P by pressing Start. Guide: `docs/CACHEPRIZES.md`.
+- Each game's title menu on the Pi lists every other installed OVERCLOCK game.
+- On a PC, muting the music with M no longer saves the music volume as 0.
+
 ## 1.1.0 (2026-12-05)
 
 - **OVERCLOCK: THIRD DIMENSION**, the sequel: a neon wireframe tunnel shooter for twin-stick pads, as

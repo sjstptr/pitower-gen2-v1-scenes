@@ -1,8 +1,9 @@
 # PiTower Gen2 Scenes
 
 New looks for the front screen and case LEDs of Elecrow's **PiTower Gen2** Raspberry Pi case, plus
-two games you play on that little 240x320 screen with a gamepad: **OVERCLOCK**, a full vertical
-shooter, and its sequel **OVERCLOCK: THIRD DIMENSION**, a neon wireframe tunnel shooter for twin sticks.
+three games you play on that little 240x320 screen with a gamepad: **OVERCLOCK**, a full vertical
+shooter; its sequel **OVERCLOCK: THIRD DIMENSION**, a neon wireframe tunnel shooter for twin sticks;
+and **OVERCLOCK: CACHE PRIZES**, a two-player twin-stick arena shooter on a TV game show.
 
 <p align="center">
   <img src="docs/images/overclock-gameplay.gif" width="480" alt="OVERCLOCK on the front screen: dodging a boss's bullet fans, then a bomb">
@@ -20,7 +21,7 @@ changed: `sudo ./uninstall.sh` puts the case back exactly as it was.
 | Elecrow's stats plus Wi-Fi, network, SSD, uptime and a Christmas countdown, under twinkling lights and snow. The LEDs twinkle like old coloured bulbs, in step with the lights on screen. | Falling green code. Green rain and flicker run along the LEDs. | Northern lights over a snowy treeline. The LEDs carry the curtains' colours. | A full-spectrum colour swirl. The LEDs show the colours on a ring round its centre. |
 
 - **info**: Elecrow's stock stats panel and LED animations, unchanged.
-- **overclock** and **overclock3d**: the games (below).
+- **overclock**, **overclock3d** and **cacheprizes**: the games (below).
 
 ## OVERCLOCK
 
@@ -64,6 +65,30 @@ tunnel's rings stream along the strip and every barrel roll sweeps across it.
 
 Controls, weapons, chips and stages: **[docs/OVERCLOCK3D.md](docs/OVERCLOCK3D.md)**.
 
+## OVERCLOCK: CACHE PRIZES
+
+<p align="center">
+  <img src="docs/images/cacheprizes-gameplay.gif" width="300" alt="CACHE PRIZES: two contestants fighting a horde in a studio, grabbing prizes, then a bomb's test pattern">
+</p>
+
+The third game is a game show. You're a contestant on the PiTower's own TV show, hosted by a
+TV-headed robot called HOST PROCESS: fight room by room through four rounds of studios while hordes
+pour in through all four doors, grab the prizes that land on the floor before they blink out, pick
+the next door (FIGHT, PRIZES, WEAPONS, DANGER for double points, or a VAULT that three keys open),
+and take on a boss at the end of each round, up to the show's sponsor, the POP-UP KING. The left
+stick moves and the right stick aims and fires; L2 dashes through danger, R2 cuts to a test-pattern
+bomb. A second pad joins as 2P any time by pressing Start. On the case LEDs the studio's marquee
+bulbs chase round the strip, prizes burst gold, and a bomb flashes the colour bars.
+
+![Eight moments from CACHE PRIZES](docs/images/cacheprizes-showcase.png)
+
+- Pick **PLAY CACHE PRIZES** on either other game's title menu, or `screen-style cacheprizes`.
+- 30 frames a second on a Raspberry Pi 5, with up to 60 enemies on the floor.
+- On a PC the mouse can aim too, and one pad plus the keyboard makes two players:
+  `python pc/play_cacheprizes.pyw`.
+
+Controls, rooms, weapons, chips and bosses: **[docs/CACHEPRIZES.md](docs/CACHEPRIZES.md)**.
+
 ## What you need
 
 - An Elecrow **PiTower Gen2** case with its front screen, running **Elecrow's Raspberry Pi OS image**
@@ -71,7 +96,8 @@ Controls, weapons, chips and stages: **[docs/OVERCLOCK3D.md](docs/OVERCLOCK3D.md
   `lcd_script` service), and the installer checks for it.
 - Tested on a **Raspberry Pi 5** with Elecrow's Raspberry Pi OS (Debian 12 "bookworm") image.
 - An internet connection during install, if any of the packages below are missing.
-- For the games: a USB or Bluetooth gamepad (two sticks for THIRD DIMENSION's throttle). For sound: a speaker or headphones the Pi's desktop can
+- For the games: a USB or Bluetooth gamepad (two sticks for THIRD DIMENSION's throttle and CACHE PRIZES'
+  aiming; a second pad for two players). For sound: a speaker or headphones the Pi's desktop can
   play through.
 
 ## Install
@@ -114,7 +140,7 @@ screen-style list         # all of them
 ```
 
 The screen changes within half a second and the choice survives reboots. Pressing **Start** on a
-gamepad jumps to OVERCLOCK from any scene (or to THIRD DIMENSION, if that's the one you played last).
+gamepad jumps to the OVERCLOCK game you played last, from any scene.
 
 ## Settings
 
@@ -133,7 +159,8 @@ pip install -r pc/requirements.txt
 python pc/play_overclock.pyw
 ```
 
-For THIRD DIMENSION, run `python pc/play_overclock3d.pyw` instead. A virtual environment keeps it
+For THIRD DIMENSION, run `python pc/play_overclock3d.pyw` instead, and for CACHE PRIZES
+`python pc/play_cacheprizes.pyw`. A virtual environment keeps it
 tidy; [docs/OVERCLOCK.md](docs/OVERCLOCK.md#on-a-pc) has the full steps. F11 goes fullscreen, F12
 saves a screenshot and M mutes the music. The strip on the right of the window shows what the case
 LEDs would be doing. Tested on Windows 11.

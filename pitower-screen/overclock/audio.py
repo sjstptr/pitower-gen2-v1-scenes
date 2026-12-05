@@ -172,7 +172,7 @@ def _render(spec):
     n_total = int(SR * step * 16 * bars)
     out = np.zeros(n_total + SR)
     key = NOTES[spec["key"]]
-    scale = [0, 2, 3, 5, 7, 8, 10]
+    scale = [0, 2, 4, 5, 7, 9, 11] if spec.get("scale") == "major" else [0, 2, 3, 5, 7, 8, 10]
 
     def put(start_step, sig, vol):
         i = int(start_step * step * SR)
@@ -198,6 +198,8 @@ def _render(spec):
         n_g = int(SR * 0.24)
         gated = (smooth(noise(0.24), 3) * 0.9 + osc(185, 0.24, "tri") * 0.3) * np.where(
             np.arange(n_g) < SR * 0.17, 0.9, np.linspace(0.9, 0, n_g))
+    if style == "funk":
+        ohat = np.diff(noise(0.12), prepend=0) * expdecay(int(SR * 0.12), 0.035)
     for bar in range(bars):
         b = bar * 16
         if style == "half":
@@ -208,6 +210,9 @@ def _render(spec):
             pats = {"k": [0, 4, 8, 12, 14], "s": [4, 12], "h": list(range(16))}
         elif style == "gated":                 # four on the floor, big snare (OVERCLOCK: THIRD DIMENSION)
             pats = {"k": [0, 4, 8, 12], "s": [4, 12], "h": list(range(16)), "big": True}
+        elif style == "funk":                  # syncopated kick, ghost snares, open hats (OVERCLOCK: CACHE PRIZES)
+            pats = {"k": [0, 3, 8, 10], "s": [4, 12], "g": [7, 9, 15], "o": [6, 14],
+                    "h": [k for k in range(16) if k not in (6, 14)]}
         else:
             pats = {"k": [0, 8, 10], "s": [4, 12], "h": list(range(0, 16, 2))}
         if bar % 8 == 7:
@@ -218,13 +223,22 @@ def _render(spec):
             put(b + k, gated if pats.get("big") and k in (4, 12) else snare, 0.3)
         for k in pats["h"]:
             put(b + k, hat, 0.12 if k % 4 == 2 else 0.07)
+        for k in pats.get("g", ()):
+            put(b + k, snare, 0.07)
+        for k in pats.get("o", ()):
+            put(b + k, ohat, 0.1)
 
     # bass and arpeggio
     for bar in range(bars):
         root, iv = chord(prog[bar % len(prog)])
         base = 36 + ((root - 4) % 12) + 4      # around E2..D#3
         b = bar * 16
-        if spec.get("bass") == "octave":       # pulsing synthwave bass: root and octave in eighths
+        if spec.get("bass") == "funk":         # popping funk bass: root, octave pops, a walk at the end
+            for k, ln, up in ((0, 2, 0), (3, 1, 0), (6, 1, 12), (8, 2, 0), (10, 1, 7), (11, 1, 12), (13, 1, 10),
+                              (14, 2, 0)):
+                note(base + up, ln, "square", 0.3, 0.13, b + k, dec=0.06, sus=0.25)
+                note(base + up - 12, ln, "tri", 0.5, 0.36, b + k, dec=0.09, sus=0.4)
+        elif spec.get("bass") == "octave":     # pulsing synthwave bass: root and octave in eighths
             for k in range(0, 16, 2):
                 m = base + (12 if k % 4 == 2 else 0)
                 note(m, 2, "saw", 0.5, 0.16, b + k, dec=0.09, sus=0.35)
@@ -241,6 +255,13 @@ def _render(spec):
                 m = m - 12 if m > 71 else m
                 for det in (-0.006, 0.006):
                     note(m, 16, "saw", 0.5, spec["pad"], b, sus=0.8, det=det, att=0.12)
+        if spec.get("brass"):                  # brassy chord stabs on the off-beats
+            for k in ((6, 14) if bar % 2 == 0 else (3, 10)):
+                for i in iv[:3]:
+                    m = 60 + (root % 12) + i
+                    m = m - 12 if m > 71 else m
+                    for det in (-0.005, 0.005):
+                        note(m, 2, "saw", 0.5, spec["brass"], b + k, dec=0.08, sus=0.3, det=det, att=0.008)
         if spec["arp"]:
             tones = [60 + ((root - 0) % 12) + i for i in iv]
             tones = [t if t < 76 else t - 12 for t in tones]

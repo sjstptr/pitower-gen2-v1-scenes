@@ -59,7 +59,8 @@ fi
 
 say "Copying the scenes to $DEST"
 install -d -m 755 "$DEST"
-rm -rf /opt/pitower-screen/overclock /opt/pitower-screen/overclock3d /opt/pitower-screen/__pycache__   # cleared so upgrades leave nothing stale
+rm -rf /opt/pitower-screen/overclock /opt/pitower-screen/overclock3d /opt/pitower-screen/cacheprizes \
+  /opt/pitower-screen/__pycache__   # cleared so upgrades leave nothing stale
 cp -r "$SRC/pitower-screen/." "$DEST/"
 find "$DEST" -name __pycache__ -type d -prune -exec rm -rf {} +
 chown -R root:root "$DEST"
@@ -113,4 +114,6 @@ grep -qx overclock "$STATE/styles" 2>/dev/null \
   && echo "    Play OVERCLOCK: press Start on a gamepad plugged into the Pi, from any scene"
 grep -qx overclock3d "$STATE/styles" 2>/dev/null \
   && echo "    THIRD DIMENSION: pick it on OVERCLOCK's title menu, or: screen-style overclock3d"
+grep -qx cacheprizes "$STATE/styles" 2>/dev/null \
+  && echo "    CACHE PRIZES (1-2 players): pick it on either title menu, or: screen-style cacheprizes"
 echo "    Settings: $SETTINGS    Remove: sudo ./uninstall.sh"
