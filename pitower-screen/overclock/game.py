@@ -9,7 +9,6 @@ from . import VERSION, bg, chips, font
 from .art import WEAPON_COL, Art
 from .audio import Audio
 from .const import DIFF_ORDER, DIFFICULTIES, H, STAGES, W, clamp, rng
-from .controls import ACTIONS
 from .world import World
 
 WHITE, GREY, DIM = (255, 255, 255), (150, 156, 175), (90, 96, 115)

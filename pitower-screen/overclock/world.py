@@ -193,7 +193,7 @@ class World:
     def tick(self, inp):
         self.t += 1
         self.state_t += 1
-        run, p = self.run, self.player
+        p = self.player
         self.bg.update()
         self.audio.tick()
 

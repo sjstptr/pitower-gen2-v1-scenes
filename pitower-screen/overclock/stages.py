@@ -1,7 +1,5 @@
 """Stage timelines. A stage is a generator: `yield n` waits n ticks (60 a second).
 Waves started with w.go(...) run alongside the main timeline."""
-import math
-
 from .const import H, TAU, W, rng
 from .enemies import (Bug, Gift, Glitch, Miner, Mite, Phisher, Popup, Sentry, Turret, Worm, bezier, ground, hover,
                       line, orbit, sine, swoop)

@@ -4,7 +4,7 @@ import math
 import pygame
 
 from . import font
-from .const import H, TAU, W, rng
+from .const import TAU, rng
 
 ADD = pygame.BLEND_ADD
 

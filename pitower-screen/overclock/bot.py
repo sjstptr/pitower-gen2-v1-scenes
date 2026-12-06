@@ -2,8 +2,6 @@
 
 Each tick it tries a handful of moves, predicts where nearby bullets will be a few ticks ahead,
 and picks the safest move that also lines it up under an enemy (or a weapon pod)."""
-import math
-
 from .const import H, W, clamp
 from .controls import Controls
 
