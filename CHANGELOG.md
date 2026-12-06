@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.8.0 (2026-12-06)
+
+- **PiTower Monitor** (`pc/monitor.pyw`): a desktop widget that keeps an eye on the Pi from a PC once
+  the case is out of sight. It shows CPU load, clock and temperature with two-minute graphs, memory,
+  SSD space and temperature, network speeds, Wi-Fi signal and the scene on the case, in three looks
+  picked with a right-click: a **card**, a thin **strip**, and a **case mirror** with the case's own
+  screen and LEDs, live. Its edge turns amber or red for WARM, HOT, THROTTLED, LOW POWER, a filling
+  SSD or NO SIGNAL. On Windows it adds a tray icon, a menu (size from 100% to 300%, on the desktop,
+  normal or always on top, Start with Windows), and notifications when something goes wrong and when
+  it's fixed. It reads the Pi over SSH with the launcher's key and address.
+- The new `pitower-stats` command prints the Pi's vital signs as JSON, once or (`--watch`) every second.
+- The screen service shares its screen and LEDs, through memory, only while a case mirror is open.
+
 ## 1.7.0 (2026-12-06)
 
 - **OVERCLOCK: FRONT SIDE BUST**, the sixth game: a side-scrolling run-and-gun across five missions,

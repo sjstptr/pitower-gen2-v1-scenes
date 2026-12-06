@@ -30,6 +30,9 @@ has the title, blurb and colour the launchers show for it, and thumbs/ its pictu
 Pick a scene with `screen-style` (it writes /var/lib/pitower-screen/style); this program
 notices the change within half a second.
 
+While PiTower Monitor's case mirror is open (it touches /run/pitower-screen/want), the screen and
+LEDs are shared in /run/pitower-screen/frame, up to ten times a second; see pitower_stats.py.
+
 `screen.py --preview DIR [NAME ...]` renders sample frames and an LED timeline for each
 scene to PNGs without touching the hardware.
 """
@@ -48,6 +51,7 @@ from common import LED_COUNT, STOCK_DIR, H, W, stock, to_565, write_style
 
 STATE_FILE = os.environ.get("SCREEN_STYLE_FILE", "/var/lib/pitower-screen/style")
 LIST_FILE = os.path.join(os.path.dirname(STATE_FILE), "styles")     # read by screen-style
+MIRROR_DIR = "/run/pitower-screen"                                   # the case mirror (see Mirror)
 CASE_MCU = 0x2D
 LED_PERIOD = 0.05                                                    # Elecrow's LED frame time
 # The Pi 5's SPI clock is 200 MHz divided by an even number, so the stock driver's 40 MHz really runs
@@ -151,11 +155,80 @@ class Leds:
         self.anim = rgb_control.LedAnimator(led_count=LED_COUNT, spi_bus=1, spi_device=0)
         self.stock = StockLeds(self.anim, rgb_control.Color)
         self.cap = self.anim.brightness                 # Elecrow's 25 of 255
-        self._write = self.anim.strip._backend.write
+        self.last = None                                # what went out last, as GRB bytes
+        backend = self.anim.strip._backend
+        sent = backend.write
+
+        def write(grb):                                 # both our frames and Elecrow's cycle pass through here
+            self.last = grb
+            sent(grb)
+        backend.write = self._write = write
 
     def show(self, rgb):
         a = np.rint(np.clip(np.asarray(rgb, np.float32), 0, 1) * self.cap)
         self._write(a[:, (1, 0, 2)].astype(np.uint8))   # the strip wants GRB
+
+    def shown(self):
+        """The LEDs as they are, as 0-255 RGB levels before the brightness cap: 105 bytes."""
+        try:
+            grb = np.asarray(self.last, np.float32).reshape(-1, 3)[:LED_COUNT]
+            if len(grb) == LED_COUNT:
+                return np.clip(grb[:, (1, 0, 2)] * (255.0 / max(1, self.cap)), 0, 255).astype(np.uint8).tobytes()
+        except (TypeError, ValueError):
+            pass
+        return bytes(LED_COUNT * 3)
+
+
+class Mirror:
+    """The screen and LEDs as they are, for pitower-stats to pass on to PiTower Monitor's case mirror.
+
+    pitower-stats touches MIRROR_DIR/want about once a second while someone is watching. For 3 s after each
+    touch, frames (at most 10 a second) go to MIRROR_DIR/frame: the RGB565 frame, then the LEDs as RGB.
+    Nothing is written while nobody's watching, and /run is in memory, so the SSD never sees it."""
+
+    EVERY = 0.1
+
+    def __init__(self):
+        self.until = self.last = 0.0
+        self.ok, self.failing = self._setup(), False
+
+    @staticmethod
+    def _setup():
+        try:
+            os.makedirs(MIRROR_DIR, exist_ok=True)
+            st = os.stat(os.path.dirname(STATE_FILE))           # the desktop user's, so pitower-stats can ask
+            os.chown(MIRROR_DIR, st.st_uid, st.st_gid)
+            os.chmod(MIRROR_DIR, 0o755)
+            return True
+        except OSError as e:
+            log.warning("no case mirror for PiTower Monitor: %s", e)
+            return False
+
+    def check(self, now):
+        if not self.ok:
+            return
+        try:
+            age = time.time() - os.stat(os.path.join(MIRROR_DIR, "want")).st_mtime
+        except OSError:
+            age = 1e9
+        self.until = now + 3.0 - age if age < 3.0 else 0.0
+
+    def share(self, now, frame565, leds):
+        if now >= self.until or now - self.last < self.EVERY:
+            return
+        self.last = now
+        path = os.path.join(MIRROR_DIR, "frame")
+        try:
+            with open(path + ".tmp", "wb") as f:
+                f.write(frame565.tobytes())
+                f.write(leds.shown() if leds else bytes(LED_COUNT * 3))
+            os.chmod(path + ".tmp", 0o644)
+            os.replace(path + ".tmp", path)
+            self.failing = False
+        except Exception:
+            if not self.failing:
+                log.exception("sharing the screen with PiTower Monitor failed")
+            self.failing = True
 
 
 class Info:
@@ -450,6 +523,7 @@ def main():
     publish_styles()
     if any(g in STYLES for g in PadWatcher.GAMES + ("launcher",)):
         PadWatcher().start()
+    mirror = Mirror()
 
     start = time.monotonic()
     style, stamp = read_style(), state_stamp()
@@ -464,6 +538,7 @@ def main():
         t = now - start
         if now >= next_check:
             next_check = now + 0.5
+            mirror.check(now)
             s = state_stamp()
             if s != stamp:
                 stamp, new = s, read_style()
@@ -492,7 +567,9 @@ def main():
                     leds = None
         if now >= next_frame:
             try:
-                scr.show(view.frame(t))
+                f = view.frame(t)
+                scr.show(f)
+                mirror.share(now, f, leds)
             except Exception:
                 if style == "info":
                     raise

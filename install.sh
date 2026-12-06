@@ -5,8 +5,8 @@
 #
 # What it does:
 #   - adds any missing Debian packages the scenes need (numpy, Pillow, psutil, pygame, iw, fonts)
-#   - copies the scenes to /opt/pitower-screen and the screen-style command to /usr/local/bin, and
-#     adds PiTower Launcher to the desktop's menu (Accessories)
+#   - copies the scenes to /opt/pitower-screen, the screen-style and pitower-stats commands to
+#     /usr/local/bin, and adds PiTower Launcher to the desktop's menu (Accessories)
 #   - adds a systemd override so Elecrow's lcd_script.service runs the scenes instead of the
 #     stock panel (which stays available as the "info" scene)
 #   - turns off Elecrow's rgb_control.service, because the scenes drive the case LEDs themselves
@@ -71,6 +71,7 @@ find "$DEST" -type d -exec chmod 755 {} +
 find "$DEST" -type f -exec chmod 644 {} +
 chmod 755 "$DEST/screen.py"
 install -m 755 "$SRC/system/screen-style" /usr/local/bin/screen-style
+install -m 755 "$SRC/system/pitower-stats" /usr/local/bin/pitower-stats      # for PiTower Monitor
 install -m 644 "$SRC/system/pitower-launcher.desktop" /usr/share/applications/pitower-launcher.desktop
 
 install -d -m 755 "$STATE"

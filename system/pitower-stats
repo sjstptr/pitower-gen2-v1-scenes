@@ -1,0 +1,5 @@
+#!/bin/sh
+# pitower-stats            the PiTower's vital signs, as JSON
+# pitower-stats --watch    a reading a second, for PiTower Monitor on a PC (it runs this over SSH)
+export PYTHONUTF8=1
+exec python3 /opt/pitower-screen/pitower_stats.py "$@"

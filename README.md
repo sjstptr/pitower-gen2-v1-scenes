@@ -14,8 +14,9 @@ shooter; its sequel **OVERCLOCK: THIRD DIMENSION**, a neon wireframe tunnel shoo
 
 Every scene drives the screen and the 35 case LEDs together, so the lights match what's on the
 screen. A launcher picks what's showing: on the case itself with a gamepad, or from a window on the
-Pi's desktop or your PC. Elecrow's own stats panel stays available as the **info** scene, and nothing
-of Elecrow's is changed: `sudo ./uninstall.sh` puts the case back exactly as it was.
+Pi's desktop or your PC. Once the case is out of sight, **PiTower Monitor** keeps an eye on it from
+your PC's desktop. Elecrow's own stats panel stays available as the **info** scene, and nothing of
+Elecrow's is changed: `sudo ./uninstall.sh` puts the case back exactly as it was.
 
 ## The scenes
 
@@ -206,7 +207,8 @@ scores and settings are kept.
 - Installs any of these Debian packages that are missing: `python3-numpy python3-pil python3-psutil
   python3-pygame iw fonts-dejavu-core fonts-quicksand fonts-droid-fallback fonts-urw-base35`
   (Elecrow's image already has most of them).
-- Copies the scenes to `/opt/pitower-screen` and the `screen-style` command to `/usr/local/bin`.
+- Copies the scenes to `/opt/pitower-screen`, and the `screen-style` and `pitower-stats` commands to
+  `/usr/local/bin`.
 - Adds **PiTower Launcher** to the desktop's menu (`/usr/share/applications/pitower-launcher.desktop`).
 - Keeps the current scene, the games' scores and their settings in `/var/lib/pitower-screen`, owned by
   the desktop user so `screen-style` works without sudo.
@@ -264,6 +266,50 @@ On macOS or Linux: `ssh-keygen -t ed25519`, then `ssh-copy-id pi@raspberrypi.loc
 click **CHANGE** at the launcher's top right and type the same `pi@raspberrypi.local`. It's kept in
 `pc/save/launcher.json`.
 
+## PiTower Monitor
+
+![PiTower Monitor's looks: the strip, the card (normal, then running hot) and the case mirror](docs/images/monitor.png)
+
+Once the case is out of sight, in a closet or a rack, **PiTower Monitor** keeps an eye on it from your
+PC's desktop. It's a small window showing the Pi's CPU load, clock and temperature (with the last two
+minutes as little graphs), memory, SSD space and temperature, network speeds, Wi-Fi signal, and which
+scene the case is showing. It has three looks, picked with a right-click:
+
+- **Card**: a panel for a corner of the screen.
+- **Strip**: all of it in one thin bar along an edge of the screen.
+- **Case mirror**: the case's own screen, live, with its LEDs, beside the numbers.
+
+**HEALTH** sums it up:
+- **OK** when all is well.
+- **WARM** from 70°C and **HOT** from 80°C.
+- **THROTTLED** or **LOW POWER** when the Pi's firmware reports slowing down or running short of power.
+- **SSD 90%** and up as the SSD fills.
+- **NO SIGNAL** when the Pi stops answering.
+
+The window's edge turns amber or red to match. On Windows, a notification also pops up when the Pi
+has been silent for a minute, runs hot, throttles, runs short of power or fills 90% of its SSD, and
+again when it comes back.
+
+Run it from this folder with `python pc/monitor.pyw`, with pygame installed as in
+[Playing on a PC](#playing-on-a-pc). It reads the Pi over SSH like the desktop launcher, so it needs
+the same SSH key (see [The launcher over SSH](#the-launcher-over-ssh)) and uses the launcher's Pi
+address. Drag it anywhere, and double-click it to open PiTower Launcher. Right-click it, or its icon by
+the clock, for the menu:
+
+- **The look**, and its **Size**, from 100% to 300%. The pixel font stays sharp at each.
+- **Keep it**: on the desktop under your windows, like a normal window, or always on top.
+- **Notifications for warnings**, on or off, and a test notification.
+- **Start with Windows**, which puts a shortcut in your Startup folder.
+- **PiTower Launcher**, a terminal on the Pi over SSH, and the Pi's address.
+
+Its settings are kept in `pc/save/monitor.json`. On macOS and Linux it runs without the tray icon and
+the menu: a right-click switches the look, and 1, 2 and 3 pick one.
+
+On the Pi, the numbers come from the `pitower-stats` command. On its own, `pitower-stats` prints one
+reading as JSON, and `pitower-stats --watch` prints one a second. The monitor costs the Pi about 0.6% of
+one CPU core, or about 4% while the case mirror is showing. The screen is only shared while the mirror
+is open, and through memory, never the SSD.
+
 ## Settings
 
 `/etc/default/pitower-screen` has one setting so far, the speed of the link to the front screen.
@@ -304,8 +350,8 @@ sudo ./uninstall.sh
 ```
 
 This removes the override, turns Elecrow's `rgb_control` service back on (if it was on before) and
-restarts the stock panel. It also removes `/opt/pitower-screen`, `screen-style` and the launcher's
-menu entry. The games'
+restarts the stock panel. It also removes `/opt/pitower-screen`, `screen-style`, `pitower-stats` and
+the launcher's menu entry. The games'
 scores and the settings file are kept; `sudo ./uninstall.sh --purge` removes those too. The packages
 the installer added are left installed, because other software may use them.
 
@@ -370,6 +416,9 @@ A scene that crashes falls back to **info** rather than taking the screen down;
   **OPTIONS > CONTROLLER SET UP** (the launcher on the case uses that set-up too).
 - **The desktop launcher says NOT CONNECTED:** the line at the bottom of its window says why. It's
   usually the SSH key or the Pi's name: see [The launcher over SSH](#the-launcher-over-ssh).
+- **PiTower Monitor says NO SIGNAL or PI NEEDS UPDATE:** NO SIGNAL has the same causes as the
+  launcher's NOT CONNECTED, and hovering over its tray icon says which. PI NEEDS UPDATE means the Pi
+  doesn't have `pitower-stats` yet: run `sudo ./install.sh` on it again from this version.
 - **No sound:** check that a video plays with sound on the Pi's desktop. OVERCLOCK plays through the
   desktop user's sound server, so it's silent if nobody is logged in to the desktop.
 - **Speckles or wrong colours on the screen:** see [Settings](#settings).

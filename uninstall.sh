@@ -34,7 +34,8 @@ fi
 
 say "Removing the scenes"
 rm -rf /opt/pitower-screen
-rm -f /usr/local/bin/screen-style /usr/share/applications/pitower-launcher.desktop
+rm -f /usr/local/bin/screen-style /usr/local/bin/pitower-stats /usr/share/applications/pitower-launcher.desktop
+rm -rf /run/pitower-screen
 rm -f "$STATE/styles" "$STATE/rgb_control-before" "$STATE/overclock-snap" "$STATE/overclock-snap.png" \
   "$STATE/overclock3d-snap" "$STATE/overclock3d-snap.png" "$STATE/cacheprizes-snap" "$STATE/cacheprizes-snap.png" \
   "$STATE/rootaccess-snap" "$STATE/rootaccess-snap.png" "$STATE/last-game" "$STATE/launcher-back" \
