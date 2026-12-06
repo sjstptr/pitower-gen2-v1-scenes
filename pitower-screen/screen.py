@@ -14,6 +14,7 @@ Scenes, in `screen-style next` order:
   cacheprizes  OVERCLOCK: CACHE PRIZES, a twin-stick arena shooter on a game show, for one or two
              pads. Start on a pad opens whichever game was played last
   rootaccess OVERCLOCK: ROOT ACCESS, an isometric action RPG
+  defragged  OVERCLOCK: DEFRAGGED, a falling-fragment puzzle game, for one or two pads
   launcher   every game and scene as a card, picked with a gamepad: Select on a pad opens it from any
              scene, and so does LAUNCHER on each game's title menu. It isn't a stop for next and prev
 
@@ -200,6 +201,11 @@ def _styles():
     except Exception:
         log.exception("ROOT ACCESS unavailable")
     try:
+        from defragged_scene import Defragged
+        styles["defragged"] = Defragged
+    except Exception:
+        log.exception("OVERCLOCK: DEFRAGGED unavailable")
+    try:
         from launcher_scene import Launcher        # needs pygame and OVERCLOCK's font and pad code
         styles["launcher"] = Launcher
     except Exception:
@@ -247,7 +253,8 @@ def publish_styles():
 
 PREVIEW_SHOTS = {"info": (0,), "christmas": (0.5, 2.0), "matrix": (7.5,), "aurora": (2, 8, 16),
                  "swirl": (0, 3, 10, 20), "overclock": (1, 6), "overclock3d": (1, 6),
-                 "cacheprizes": (1, 6), "rootaccess": (1, 6), "launcher": (0.5, 3)}
+                 "cacheprizes": (1, 6), "rootaccess": (1, 6), "defragged": (1, 6),
+                 "launcher": (0.5, 3)}
 PREVIEW_LED_SECONDS = 12
 
 
@@ -303,7 +310,7 @@ class PadWatcher(threading.Thread):
 
     EVENT = struct.Struct("llHHi")          # struct input_event on 64-bit Linux
     EV_KEY, BTN_SELECT, BTN_START = 0x01, 0x13A, 0x13B
-    GAMES = ("overclock", "overclock3d", "cacheprizes", "rootaccess")
+    GAMES = ("overclock", "overclock3d", "cacheprizes", "rootaccess", "defragged")
 
     @property
     def GAME(self):

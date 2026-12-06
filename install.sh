@@ -60,8 +60,10 @@ fi
 
 say "Copying the scenes to $DEST"
 install -d -m 755 "$DEST"
+# the games' folders are cleared first, so upgrades leave nothing stale
 rm -rf /opt/pitower-screen/overclock /opt/pitower-screen/overclock3d /opt/pitower-screen/cacheprizes \
-  /opt/pitower-screen/rootaccess /opt/pitower-screen/__pycache__   # cleared so upgrades leave nothing stale
+  /opt/pitower-screen/rootaccess /opt/pitower-screen/defragged \
+  /opt/pitower-screen/__pycache__
 cp -r "$SRC/pitower-screen/." "$DEST/"
 find "$DEST" -name __pycache__ -type d -prune -exec rm -rf {} +
 chown -R root:root "$DEST"

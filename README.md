@@ -1,10 +1,11 @@
 # PiTower Gen2 Scenes
 
 New looks for the front screen and case LEDs of Elecrow's **PiTower Gen2** Raspberry Pi case, plus
-four games you play on that little 240x320 screen with a gamepad: **OVERCLOCK**, a full vertical
+five games you play on that little 240x320 screen with a gamepad: **OVERCLOCK**, a full vertical
 shooter; its sequel **OVERCLOCK: THIRD DIMENSION**, a neon wireframe tunnel shooter for twin sticks;
-**OVERCLOCK: CACHE PRIZES**, a two-player twin-stick arena shooter on a TV game show; and
-**OVERCLOCK: ROOT ACCESS**, an isometric action RPG with procedural dungeons and loot.
+**OVERCLOCK: CACHE PRIZES**, a two-player twin-stick arena shooter on a TV game show;
+**OVERCLOCK: ROOT ACCESS**, an isometric action RPG with procedural dungeons and loot; and
+**OVERCLOCK: DEFRAGGED**, a falling-block puzzler on a disk defragmenter's map, for one or two.
 
 <p align="center">
   <img src="docs/images/overclock-gameplay.gif" width="480" alt="OVERCLOCK on the front screen: dodging a boss's bullet fans, then a bomb">
@@ -23,7 +24,7 @@ of Elecrow's is changed: `sudo ./uninstall.sh` puts the case back exactly as it 
 | Elecrow's stats plus Wi-Fi, network, SSD, uptime and a Christmas countdown, under twinkling lights and snow. The LEDs twinkle like old coloured bulbs, in step with the lights on screen. | Falling green code. Green rain and flicker run along the LEDs. | Northern lights over a snowy treeline. The LEDs carry the curtains' colours. | A full-spectrum colour swirl. The LEDs show the colours on a ring round its centre. |
 
 - **info**: Elecrow's stock stats panel and LED animations, unchanged.
-- **overclock**, **overclock3d**, **cacheprizes** and **rootaccess**: the games (below).
+- **overclock**, **overclock3d**, **cacheprizes**, **rootaccess** and **defragged**: the games (below).
 - **launcher**: all of the above as cards to pick from with a gamepad (see [Picking what's on the
   screen](#picking-whats-on-the-screen)).
 
@@ -119,6 +120,31 @@ and four rings of difficulty to go deeper into. On the case LEDs, the strip is y
 
 Controls, skills, loot, elites and the boss: **[docs/ROOTACCESS.md](docs/ROOTACCESS.md)**.
 
+## OVERCLOCK: DEFRAGGED
+
+<p align="center">
+  <img src="docs/images/defragged-gameplay.gif" width="300" alt="DEFRAGGED: fragments stacking up in the cluster map, then a row clear that sets off a DEFRAG PASS x2">
+</p>
+
+The fifth game is a falling-block puzzler on an old disk defragmenter's cluster map. File fragments
+of two to five clusters drop into the drive, coloured by the file they belong to. Fill a row and the
+defragmenter reads it and writes it away. Then every loose chunk of one file drops into the gap, and
+if that fills more rows it's a DEFRAG PASS x2, x3 and up. Line one file across most of a row for
+CONTIGUOUS, swap a fragment for later, OVERCLOCK for double points, and run CHKDSK to wipe the
+bottom rows when it gets tight. Play ENDLESS through the speeds from FLOPPY to REGISTERS, a CAMPAIGN
+of messy drives that ends against THE FRAGMENTER, a 40-row BENCHMARK, or VERSUS, where your clears
+land on the other drive as junk. On the case LEDs the strip fills up with your stack, row by row in
+the files' colours.
+
+![Eight moments from DEFRAGGED](docs/images/defragged-showcase.png)
+
+- Pick it in the [launcher](#picking-whats-on-the-screen), or `screen-style defragged`.
+- 30 frames a second on a Raspberry Pi 5, using about a tenth of each frame's time.
+- VERSUS takes two pads, or one against the CPU at three levels.
+- On a PC: `python pc/play_defragged.pyw`.
+
+Controls, scoring, drives and the FRAGMENTER: **[docs/DEFRAGGED.md](docs/DEFRAGGED.md)**.
+
 ## What you need
 
 - An Elecrow **PiTower Gen2** case with its front screen, running **Elecrow's Raspberry Pi OS image**
@@ -127,7 +153,8 @@ Controls, skills, loot, elites and the boss: **[docs/ROOTACCESS.md](docs/ROOTACC
 - Tested on a **Raspberry Pi 5** with Elecrow's Raspberry Pi OS (Debian 12 "bookworm") image.
 - An internet connection during install, if any of the packages below are missing.
 - For the games: a USB or Bluetooth gamepad, with two sticks and four shoulder buttons for THIRD
-  DIMENSION, CACHE PRIZES and ROOT ACCESS (and a second pad for two players in CACHE PRIZES). For
+  DIMENSION, CACHE PRIZES and ROOT ACCESS (and a second pad for two players in CACHE PRIZES).
+  DEFRAGGED needs only a d-pad and face buttons, and a second pad for VERSUS against a friend. For
   sound: a speaker or headphones the Pi's desktop can play through.
 
 ## Install
@@ -227,7 +254,8 @@ python pc/play_overclock.pyw
 ```
 
 For THIRD DIMENSION, run `python pc/play_overclock3d.pyw` instead, for CACHE PRIZES
-`python pc/play_cacheprizes.pyw`, and for ROOT ACCESS `python pc/play_rootaccess.pyw`. Or run
+`python pc/play_cacheprizes.pyw`, for ROOT ACCESS `python pc/play_rootaccess.pyw`, and for
+DEFRAGGED `python pc/play_defragged.pyw`. Or run
 `python pc/launcher.pyw` and pick from the cards: **THIS PC** plays a game here, and the rest puts
 things on the case (see [Picking what's on the screen](#picking-whats-on-the-screen)). A virtual
 environment keeps it tidy; [docs/OVERCLOCK.md](docs/OVERCLOCK.md#on-a-pc) has the full steps. F11 goes

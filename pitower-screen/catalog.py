@@ -7,7 +7,7 @@ A picture of each lives in thumbs/NAME.png (240x320, a frame of the screen). A s
 listed here still shows up in the launchers, under its own name."""
 import os
 
-GAMES = ["overclock", "overclock3d", "cacheprizes", "rootaccess"]
+GAMES = ["overclock", "overclock3d", "cacheprizes", "rootaccess", "defragged"]
 SCENES = ["info", "christmas", "matrix", "aurora", "swirl"]
 LAUNCHER = "launcher"          # the case launcher is a scene too, but it isn't in the cycle or the lists
 
@@ -21,6 +21,8 @@ ENTRIES = {
                     (255, 200, 60), "play_cacheprizes.pyw"),
     "rootaccess": ("ROOT ACCESS", "game", "AN ISOMETRIC ACTION RPG: TWO CLASSES, LOOT, ELITES AND A BOSS AT THE "
                    "BOTTOM OF THE SWAP.", (90, 220, 255), "play_rootaccess.pyw"),
+    "defragged": ("DEFRAGGED", "game", "A FALLING-FRAGMENT PUZZLER ON A DISK DEFRAGMENTER'S MAP. CHAIN DEFRAG "
+                  "PASSES, BEAT THE FRAGMENTER, OR TAKE ON A FRIEND.", (110, 255, 150), "play_defragged.pyw"),
     "info": ("SYSTEM INFO", "scene", "ELECROW'S STOCK PANEL: CPU, MEMORY, DISK AND NETWORK, WITH THE STOCK LED "
              "CYCLE.", (120, 210, 150), None),
     "christmas": ("CHRISTMAS", "scene", "LIVE STATS UNDER TWINKLING LIGHTS AND SNOW. THE LEDS TWINKLE LIKE OLD "

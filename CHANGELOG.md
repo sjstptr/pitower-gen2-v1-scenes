@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.6.0 (2026-12-05)
+
+- **OVERCLOCK: DEFRAGGED**, the fifth game: a falling-block puzzler on a disk defragmenter's cluster
+  map, as the **defragged** scene and on a PC (`pc/play_defragged.pyw`). Fragments of two to five
+  clusters belong to six colour-coded files. After a clear, loose chunks of one file drop as one and
+  can fill more rows for DEFRAG PASS chains. A file run across two thirds of a row is CONTIGUOUS, a
+  whole row a WHOLE FILE. There's also a swap slot, OVERCLOCK for double points, and CHKDSK charges
+  that wipe the bottom three rows and fix bad sectors. Four modes: ENDLESS through sixteen speeds
+  from FLOPPY to REGISTERS; a CAMPAIGN of six messy drives with utilities and restore points, ending
+  against THE FRAGMENTER; a 40-row BENCHMARK; and VERSUS for two pads or against the CPU, with clears
+  sent across as junk. Only a d-pad and face buttons are needed. Guide: `docs/DEFRAGGED.md`.
+- The synthesizer has a new drum kit, made from hard drive seek clicks, for DEFRAGGED's soundtrack.
+- Both launchers have a DEFRAGGED card, and Start on a gamepad opens it if it was the game played
+  last.
+- `screen.py --preview` covers DEFRAGGED.
+
 ## 1.5.0 (2026-12-05)
 
 - **The launcher**: every game and scene as a card on the case screen, picked with a gamepad.

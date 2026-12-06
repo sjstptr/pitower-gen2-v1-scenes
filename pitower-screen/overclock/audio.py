@@ -200,6 +200,11 @@ def _render(spec):
             np.arange(n_g) < SR * 0.17, 0.9, np.linspace(0.9, 0, n_g))
     if style == "funk":
         ohat = np.diff(noise(0.12), prepend=0) * expdecay(int(SR * 0.12), 0.035)
+    if style == "seek":                        # a hard drive's head: a tick, and a heavier clack
+        click = np.diff(osc(sweep(3400, 2100, 0.012), 0.012, "square"), prepend=0) * expdecay(int(SR * 0.012), 0.003)
+        clack = (smooth(noise(0.035), 2) * 0.7 + osc(sweep(1100, 520, 0.035), 0.035, "square") * 0.5) \
+            * expdecay(int(SR * 0.035), 0.009)
+        seeks = random.Random(spec["seed"] * 7 + 3)
     for bar in range(bars):
         b = bar * 16
         if style == "half":
@@ -213,6 +218,10 @@ def _render(spec):
         elif style == "funk":                  # syncopated kick, ghost snares, open hats (OVERCLOCK: CACHE PRIZES)
             pats = {"k": [0, 3, 8, 10], "s": [4, 12], "g": [7, 9, 15], "o": [6, 14],
                     "h": [k for k in range(16) if k not in (6, 14)]}
+        elif style == "seek":                  # drive-head clicks in bursts for hats (OVERCLOCK: DEFRAGGED)
+            burst = seeks.choice(([1, 2, 3], [9, 10, 11], [5, 6, 13, 14], [2, 3, 10, 11], [13, 14, 15]))
+            pats = {"k": [0, 7, 8, 11] if bar % 2 else [0, 8, 10], "s": [4, 12], "h": [2, 6, 10, 14],
+                    "c": [k for k in range(16) if k % 4 == 0 or k in burst], "x": [k for k in burst if k % 2]}
         else:
             pats = {"k": [0, 8, 10], "s": [4, 12], "h": list(range(0, 16, 2))}
         if bar % 8 == 7:
@@ -227,6 +236,10 @@ def _render(spec):
             put(b + k, snare, 0.07)
         for k in pats.get("o", ()):
             put(b + k, ohat, 0.1)
+        for k in pats.get("c", ()):
+            put(b + k, click, 0.2 if k % 4 else 0.12)
+        for k in pats.get("x", ()):
+            put(b + k, clack, 0.12)
 
     # bass and arpeggio
     for bar in range(bars):

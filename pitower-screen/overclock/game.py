@@ -16,7 +16,8 @@ WHITE, GREY, DIM = (255, 255, 255), (150, 156, 175), (90, 96, 115)
 GOLD, CYAN, RED, ORANGE = (255, 215, 90), (110, 230, 255), (255, 80, 90), (255, 160, 60)
 
 GAME_LABELS = {"overclock": "OVERCLOCK", "overclock3d": "THIRD DIMENSION", "cacheprizes": "CACHE PRIZES",
-               "rootaccess": "ROOT ACCESS"}
+               "rootaccess": "ROOT ACCESS",
+               "defragged": "DEFRAGGED"}
 
 
 def switch_label(name):

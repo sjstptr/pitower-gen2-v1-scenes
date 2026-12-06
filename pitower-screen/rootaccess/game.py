@@ -26,7 +26,8 @@ IDLE_TITLE = 180.0        # seconds of nobody playing before the game saves and 
 AUTOSAVE = 60.0
 DEMO_TIME = 150.0
 GAME_LABELS = {"overclock": "OVERCLOCK", "overclock3d": "THIRD DIMENSION", "cacheprizes": "CACHE PRIZES",
-               "rootaccess": "ROOT ACCESS"}
+               "rootaccess": "ROOT ACCESS",
+               "defragged": "DEFRAGGED"}
 
 
 def switch_label(name):
