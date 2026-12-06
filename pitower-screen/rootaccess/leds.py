@@ -1,7 +1,7 @@
-"""The case's 35 LEDs during ROOT ACCESS: life filling one half of the strip in red and power the
-other half in blue, like the two globes on screen, with flashes on top: red when you're hit, violet
-for a nova, white for a supernova, yellow for an elite, and a gold sweep for a GOLDEN SAMPLE, a level
-up or the OOM KILLER going down."""
+"""The case's 35 LEDs during ROOT ACCESS: life filling one half of the strip in red and the class's
+resource the other half (POWER in blue, HEAT in orange), like the two globes on screen, with flashes on
+top: red when you're hit, violet for a nova or a THERMAL SPIKE, white for a SUPERNOVA or LN2, yellow for
+an elite, and a gold sweep for a GOLDEN SAMPLE, a level up or the OOM KILLER going down."""
 import numpy as np
 
 from .const import LED_COUNT
@@ -35,7 +35,7 @@ class GameLeds:
         hp = int(round(half * frac))
         pw = int(round(half * max(0.0, p.power / 100)))
         out[:hp] = RED * 0.55
-        out[n - pw:] = BLUE * 0.55
+        out[n - pw:] = np.array(p.info["res_col"], np.float64) / 255 * 0.6
         if frac < 0.3 and int(t * 4) % 2:
             out[:half] = RED * 0.9
         demo = game.mode == "title"

@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.4.0 (2026-12-05)
+
+- **ROOT ACCESS 0.3: a second class, the OVERCLOCKER.** A melee brawler who runs on HEAT instead of
+  power: HAMMER swings build it, every point adds damage, and THERMAL SPIKE (a ring of fire), FAN SPIN
+  (a held whirlwind) and LN2 (a big freeze that vents all of it) spend it; BOOST charges through
+  crowds. Fourteen variants up to level 19, his own weapons (hammers, wrenches, fan axes, crowbars),
+  six GOLDEN SAMPLES of his own, a sprite, effects and sounds. More life, and he takes 10% less damage.
+- The title menu picks the class (left and right), and each class keeps its own saved hero. A 0.2
+  save carries over as the RAY TRACER, with a copy of the old file kept as `rootaccess.json.v1`.
+- Loot drops for the class being played; the GEAR screen and tooltips use the class's own names.
+- The HUD's right globe, the skill bar and the case LEDs follow the class (POWER in blue, HEAT in
+  orange). `python3 -m rootaccess.bench --oc` benchmarks the OVERCLOCKER.
+
 ## 1.3.0 (2026-12-05)
 
 - **OVERCLOCK: ROOT ACCESS** (version 0.2, a vertical slice), the fourth game: an isometric action RPG

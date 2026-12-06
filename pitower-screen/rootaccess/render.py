@@ -12,6 +12,7 @@ import pygame
 
 from . import items
 from .boss import reap_cone
+from .classes import OC
 from .const import (BOSS, CAM_X, CAM_Y, CHAMPION, FLOOR, GH, GW, H, HH, HW, LQ, QH, QW, RANK_COLS, RARE, STUB_H,
                     TH, TW, W, WALL, WALL_H)
 from .dungeon import STONE
@@ -240,6 +241,8 @@ class Renderer:
             rank = int(h.rank[i])
             if h.flash[i] > 0:
                 spr = art.flash(spr)
+            elif h.cold[i] > 0:                  # frosted by LN2
+                spr = art.tinted(spr, (110, 200, 255))
             elif rank in (CHAMPION, RARE):
                 spr = art.tinted(spr, RANK_COLS[rank])
             sw, shh = spr.get_size()
@@ -254,8 +257,16 @@ class Renderer:
             items_.append((dc.x + dc.y, art.tinted(spr, (60, 200, 255)), pos))
             glow.append((em, pos, None, ADD))
         if p.dead <= 0:
-            frames = right if p.right else left
-            f = 2 + int(p.anim) % 4 if p.walking else int(t * 2) % 2
+            right, left = art.players[p.cls]
+            facing = p.right
+            if p.cls == OC and p.channel:        # FAN SPIN: whirling, hammer out
+                facing = int(t / 0.06) % 2 == 0
+                f = 6
+            elif p.cls == OC and p.swing_t > 0.07:
+                f = 6
+            else:
+                f = 2 + int(p.anim) % 4 if p.walking else int(t * 2) % 2
+            frames = right if facing else left
             spr, em = frames[f]
             if p.hurt > 0 and int(t * 30) % 2:
                 spr = art.flash(spr)
@@ -344,6 +355,19 @@ class Renderer:
                 sp(lm, rg.x + math.cos(a_) * rg.r, rg.y + math.sin(a_) * rg.r, 0, 1.6, c)
         for wl in w.wells:
             sp(lm, wl.x, wl.y, 0, 3.0 if wl.kind == "hole" else 2.0, np.array([0.5, 0.25, 0.9], np.float32))
+        for f in w.fields:                        # the OVERCLOCKER: molten floor, swings, shockwaves, heat
+            k = min(1.0, f.t / 0.6) * (0.85 + 0.15 * math.sin(t * 9 + f.x))
+            sp(lm, f.x, f.y, 0, f.r * 2.2, np.array([0.75, 0.3, 0.08], np.float32) * k)
+        for sw in w.swings:
+            sp(lm, sw[0] + math.cos(sw[2]) * 1.0, sw[1] + math.sin(sw[2]) * 1.0, 0, 2.2,
+               np.array([0.6, 0.35, 0.12], np.float32) * (sw[5] / sw[6]))
+        for q in w.quakes:
+            sp(lm, q.x, q.y, 0, 1.6, np.array([0.55, 0.3, 0.1], np.float32))
+        if p.cls == OC and p.dead <= 0:
+            if p.channel:
+                sp(lm, p.x, p.y, 0, 4.0, np.array([0.35, 0.45, 0.6], np.float32))
+            elif p.power > 40:
+                sp(lm, p.x, p.y, 0, 2.4, np.array([0.5, 0.2, 0.05], np.float32) * ((p.power - 40) / 60))
         h = w.horde
         for i in idx:
             rank = int(h.rank[i])
@@ -498,6 +522,37 @@ class Renderer:
         pygame.draw.polygon(tmp, edge, loc, 1)
         self.base.blit(tmp, (x0, y0), special_flags=ADD)
 
+    def _swing(self, x, y, ang, half, reach, ttl, ttl0, heat):
+        """A HAMMER swing: a bright band sweeping across the arc, fading out."""
+        prog = 1 - ttl / ttl0
+        k = min(1.0, ttl / ttl0 * 1.6)
+        a0 = ang - half
+        a1 = a0 + 2 * half * min(1.0, 0.35 + prog * 1.6)
+        steps = 12 if half > 2 else 7
+        outer = [(x + math.cos(a0 + (a1 - a0) * j / steps) * reach, y + math.sin(a0 + (a1 - a0) * j / steps) * reach)
+                 for j in range(steps + 1)]
+        r2 = reach * 0.45
+        inner = [(x + math.cos(a1 - (a1 - a0) * j / steps) * r2, y + math.sin(a1 - (a1 - a0) * j / steps) * r2)
+                 for j in range(steps + 1)]
+        hot = min(1.0, heat - 1.0) if heat > 1.0 else 0.0
+        self._poly(outer + inner, (int(90 * k), int((42 - 24 * hot) * k), int(12 * k)),
+                   (int(230 * k), int((150 - 80 * hot) * k), int((70 - 50 * hot) * k)))
+
+    def _spin(self, p):
+        """FAN SPIN: blades whirling round the hero."""
+        s = self.base
+        reach = 2.6 if p.variant["trace"] == 3 else 1.9
+        cx, cy = self.to_screen(p.x, p.y, 8)
+        rx = reach * ISO
+        pygame.draw.ellipse(s, (40, 60, 90), (cx - rx, cy - rx / 2, 2 * rx, rx), 1)
+        for j in range(3):
+            a = p.spin_a + j * 2.094
+            ex, ey = self.to_screen(p.x + math.cos(a) * reach, p.y + math.sin(a) * reach, 8)
+            mx, my = self.to_screen(p.x + math.cos(a - 0.35) * reach * 0.8, p.y + math.sin(a - 0.35) * reach * 0.8, 8)
+            pygame.draw.line(s, (70, 100, 150), (cx, cy), (mx, my), 2)
+            pygame.draw.line(s, (170, 210, 255), (cx, cy), (ex, ey), 2)
+            pygame.draw.line(s, (255, 255, 255), (cx, cy), (ex, ey), 1)
+
     def _overlays(self, ox, oy, idx):
         w, s = self.w, self.base
         t = w.t
@@ -546,6 +601,16 @@ class Renderer:
                 a, c = self.to_screen(x0, y0, 10), self.to_screen(x1, y1, 10)
                 pygame.draw.line(s, (200, 30, 20), a, c, 4)
                 pygame.draw.line(s, (255, 170, 150), a, c, 1)
+        for f in w.fields:
+            k = min(1.0, f.t / 0.6) * (0.75 + 0.25 * math.sin(t * 7 + f.y))
+            self._disc(f.x, f.y, f.r, (int(60 * k), int(16 * k), int(3 * k)), True)
+            self._disc(f.x, f.y, f.r * 0.62, (int(80 * k), int(30 * k), int(6 * k)), True)
+            self._disc(f.x, f.y, f.r * 0.3, (int(70 * k), int(36 * k), int(10 * k)), True)
+        for sw in w.swings:
+            self._swing(*sw)
+        p = w.hero
+        if p.cls == OC and p.channel and p.dead <= 0:
+            self._spin(p)
         for wl in w.wells:
             sx, sy = self.to_screen(wl.x, wl.y)
             r = (1.0 if wl.kind == "hole" else 0.6) * (0.8 + 0.2 * math.sin(t * 20))
@@ -579,7 +644,6 @@ class Renderer:
             pygame.draw.lines(s, (120, 200, 255), False, pts, 2)
             pygame.draw.lines(s, (240, 250, 255), False, pts, 1)
         # the nearest item's name
-        p = w.hero
         best, bd = None, 2.2
         for dr in w.drops:
             if dr.kind == "item" and dr.z <= 0:

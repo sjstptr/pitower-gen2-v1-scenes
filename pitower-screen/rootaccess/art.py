@@ -62,6 +62,7 @@ class Art:
                 for stub in (False, True):
                     self.walls[(style, v, stub)] = self._wall(style, v, stub, random.Random(seed * 31 + v))
         self.player = self._player()
+        self.players = {"raytracer": self.player, "overclocker": self._overclocker()}
         self.enemies = [self._zombie(), self._thread(), self._bloat(), self._spambot(), self._boss()]
         self.white = {}
         self.tints = {}
@@ -229,6 +230,66 @@ class Art:
                 s.set_at(p, (200, 250, 255))
                 em.set_at(p, (120, 230, 255))
             pygame.draw.line(s, coat, (10, 10 + bob), (12, 11 + bob))
+            frames.append((s, em))
+        return self._frames_lr(frames)
+
+    def _overclocker(self):
+        """Stocky, in orange work overalls, welding goggles and a heatsink hammer whose core glows hot.
+        Frames 0-1 idle, 2-5 walking, 6 the hammer coming down."""
+        frames = []
+        for f in range(7):
+            s, em = surf(14, 22), dark(14, 22)
+            walk = 2 <= f <= 5
+            strike = f == 6
+            step = (f - 2) % 4 if walk else 0
+            bob = 1 if walk and step in (1, 3) else 0
+            if f == 1:
+                bob = 1
+            suit, dk, metal = (214, 104, 34), (130, 58, 22), (168, 174, 190)
+            boots, skin = (34, 30, 34), (150, 112, 88)
+            # legs, wide apart
+            lx = [(4, 8), (5, 7), (7, 5), (6, 7)][step] if walk else (4, 8)
+            for x in lx:
+                pygame.draw.line(s, (60, 46, 40), (x, 16), (x, 19))
+                pygame.draw.line(s, (60, 46, 40), (x + 1, 16), (x + 1, 19))
+                pygame.draw.line(s, boots, (x, 20), (x + 2, 20))
+                pygame.draw.line(s, boots, (x, 21), (x + 2, 21))
+            # a broad body: overalls with straps and a tool belt
+            lean = 1 if strike else 0
+            pygame.draw.polygon(s, suit, [(2 + lean, 8 + bob), (11 + lean, 8 + bob), (12, 16), (2, 16)])
+            pygame.draw.line(s, dk, (2, 16), (12, 16))
+            pygame.draw.line(s, (60, 50, 46), (2, 13), (12, 13))
+            s.set_at((9, 13), (230, 200, 90))
+            for x in (4, 9):
+                pygame.draw.line(s, dk, (x + lean, 8 + bob), (x, 12))
+            # head: a beanie, goggles that glow
+            hx = 4 + lean
+            pygame.draw.rect(s, skin, (hx, 3 + bob, 6, 5))
+            pygame.draw.rect(s, (58, 60, 72), (hx, 1 + bob, 6, 3))
+            pygame.draw.line(s, (40, 40, 50), (hx, 4 + bob), (hx + 5, 4 + bob))
+            for x in (hx + 3, hx + 5):
+                s.set_at((x, 4 + bob), (255, 190, 80))
+                em.set_at((x, 4 + bob), (255, 130, 30))
+            pygame.draw.line(s, (110, 80, 66), (hx + 1, 7 + bob), (hx + 4, 7 + bob))
+            # the hammer
+            if strike:                           # brought down in front, heat flaring
+                pygame.draw.line(s, (120, 96, 72), (10, 9), (12, 14))
+                pygame.draw.rect(s, metal, (10, 14, 4, 5))
+                for y in (15, 17):
+                    pygame.draw.line(s, (96, 100, 118), (10, y), (13, y))
+                for pt in ((11, 16), (12, 16), (11, 18), (12, 18)):
+                    s.set_at(pt, (255, 180, 70))
+                    em.set_at(pt, (255, 120, 30))
+                pygame.draw.line(s, suit, (8, 9), (10, 10))
+            else:                                # carried upright over the shoulder
+                pygame.draw.line(s, (120, 96, 72), (12, 5 + bob), (12, 13 + bob))
+                pygame.draw.rect(s, metal, (10, 1 + bob, 4, 5))
+                for y in (2, 4):
+                    pygame.draw.line(s, (96, 100, 118), (10, y + bob), (13, y + bob))
+                for pt in ((11, 3 + bob), (12, 3 + bob)):
+                    s.set_at(pt, (255, 160, 60))
+                    em.set_at(pt, (230, 90, 20))
+                pygame.draw.line(s, suit, (10, 10 + bob), (12, 11 + bob))
             frames.append((s, em))
         return self._frames_lr(frames)
 
@@ -472,7 +533,29 @@ class Art:
         metal = (150, 154, 170)
         slot, base = it.slot, it.base
         if slot == "FOCUS":
-            if "STAFF" in base:
+            if "HAMMER" in base:
+                pygame.draw.line(s, (130, 104, 80), (3, 14), (9, 6), 2)
+                pygame.draw.polygon(s, metal, [(6, 4), (11, 0), (15, 4), (10, 9)])
+                for k in (1, 3):
+                    pygame.draw.line(s, dk, (7 + k, 3 + k - 1), (11 + k - 1, 7 - k + 1))
+                s.set_at((10, 5), c)
+                s.set_at((11, 4), c)
+            elif "WRENCH" in base:
+                pygame.draw.line(s, metal, (3, 13), (11, 5), 2)
+                pygame.draw.circle(s, metal, (12, 4), 3)
+                pygame.draw.line(s, KEY, (12, 4), (15, 1), 2)
+                pygame.draw.line(s, c, (4, 12), (7, 9))
+            elif "AXE" in base:
+                pygame.draw.line(s, (130, 104, 80), (4, 15), (10, 3), 2)
+                for a in range(3):
+                    ang = a / 3 * 6.283 + 0.4
+                    pygame.draw.line(s, c, (10, 4), (10 + round(math.cos(ang) * 5), 4 + round(math.sin(ang) * 4)), 2)
+                s.set_at((10, 4), lt)
+            elif "CROWBAR" in base:
+                pygame.draw.line(s, c, (4, 14), (12, 3), 2)
+                pygame.draw.line(s, c, (12, 3), (14, 4), 2)
+                pygame.draw.line(s, lt, (3, 14), (5, 15))
+            elif "STAFF" in base:
                 pygame.draw.line(s, metal, (3, 14), (11, 4), 2)
                 pygame.draw.circle(s, c, (12, 3), 3)
                 s.set_at((11, 2), lt)

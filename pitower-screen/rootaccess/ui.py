@@ -7,9 +7,10 @@ import numpy as np
 import pygame
 
 from overclock import font
-from . import items
+from . import items, skills as ray_skills, skills_oc
+from .classes import INFO, OC
 from .const import AREA, GH, GW, H, PAGES, RANK_COLS, RING_NAMES, W
-from .hero import ORDER, SKILLS
+from .hero import ORDER
 
 SKILL_COLS = {"photon": (90, 200, 255), "nova": (200, 120, 255), "blink": (90, 235, 255), "trace": (255, 235, 190),
               "super": (255, 210, 120), "potion": (110, 255, 170)}
@@ -108,13 +109,39 @@ def hint_row(s, y, pairs):
 _icons = {}
 
 
-def skill_icon(skill, col):
-    key = (skill, col)
+def skill_icon(skill, col, cls=None):
+    key = (skill, col, cls)
     ic = _icons.get(key)
     if ic is None:
         ic = pygame.Surface((11, 9))
         ic.set_colorkey((0, 0, 0))
-        if skill == "photon":
+        dark = tuple(c // 2 for c in col)
+        if cls == OC and skill == "photon":          # HAMMER
+            pygame.draw.line(ic, dark, (2, 8), (6, 3))
+            pygame.draw.rect(ic, col, (5, 0, 5, 4))
+        elif cls == OC and skill == "nova":          # THERMAL SPIKE
+            pygame.draw.line(ic, col, (5, 0), (5, 6))
+            pygame.draw.line(ic, col, (4, 5), (6, 5))
+            pygame.draw.line(ic, dark, (0, 8), (10, 8))
+            for xx in (1, 3, 7, 9):
+                ic.set_at((xx, 6 + (xx % 3 == 0)), col)
+        elif cls == OC and skill == "blink":         # BOOST
+            for yy, x0 in ((2, 3), (4, 0), (6, 3)):
+                pygame.draw.line(ic, dark if yy != 4 else col, (x0, yy), (6, yy))
+            pygame.draw.polygon(ic, col, [(6, 1), (10, 4), (6, 7)])
+        elif cls == OC and skill == "trace":         # FAN SPIN
+            for a in range(3):
+                ang = a / 3 * 6.283
+                pygame.draw.line(ic, col, (5, 4), (5 + round(math.cos(ang) * 4.5), 4 + round(math.sin(ang) * 3.5)))
+                ic.set_at((5 + round(math.cos(ang + 0.6) * 4), 4 + round(math.sin(ang + 0.6) * 3)), dark)
+            ic.set_at((5, 4), (255, 255, 255))
+        elif cls == OC and skill == "super":         # LN2: a snowflake
+            for a in range(3):
+                ang = a / 3 * 3.1416
+                dx, dy = round(math.cos(ang) * 4), round(math.sin(ang) * 4)
+                pygame.draw.line(ic, col, (5 - dx, 4 - dy), (5 + dx, 4 + dy))
+            ic.set_at((5, 4), (255, 255, 255))
+        elif skill == "photon":
             pygame.draw.line(ic, tuple(c // 2 for c in col), (1, 6), (6, 3))
             pygame.draw.circle(ic, col, (8, 3), 2)
         elif skill == "nova":
@@ -223,37 +250,24 @@ def hud(s, g):
         k = (0.3 - frac) / 0.3 * (0.6 + 0.4 * math.sin(t * 8))
         s.blit(g.red_edge(int(k * 8)), (0, 0), special_flags=pygame.BLEND_ADD)
     _globe(s, 20, H - 20, 16, frac, (200, 28, 40), str(int(max(0, p.hp))) if p.hp < p.life_max else None)
-    _globe(s, W - 20, H - 20, 16, p.power / 100, (40, 140, 230), str(int(p.power)))
+    _globe(s, W - 20, H - 20, 16, p.power / 100, p.info["res_col"], str(int(p.power)))
     # skill bar
     x0, y0 = 42, H - 26
     for k, sk in enumerate(ORDER + ["potion"]):
         x = x0 + k * 26
-        col = SKILL_COLS[sk]
+        col = p.info["skill_cols"].get(sk) or SKILL_COLS[sk]
         if sk != "potion" and not p.unlocked(sk):
             panel(s, (x, y0, 24, 20), (40, 42, 54), (12, 12, 18))
-            text(s, "L%d" % SKILLS[sk][2][0][1], x + 12, y0 + 8, (80, 84, 100), align="center")
+            text(s, "L%d" % p.skills[sk][2][0][1], x + 12, y0 + 8, (80, 84, 100), align="center")
             continue
-        if sk == "blink":
-            ready, left = p.blink_charges > 0, (0 if p.blink_charges > 0 else p.blink_cd / max(p.blink_recharge(), 0.01))
-        elif sk == "trace":
-            ready, left = p.power >= 4, 0.0
-        elif sk == "photon":
-            ready, left = True, 0.0
-        else:
-            total = {"nova": 0.6 * p.cdr(), "super": 9.0 * p.cdr(), "potion": 20.0}[sk]
-            ready = p.cd[sk] <= 0
-            left = p.cd[sk] / max(total, 0.01)
-            if sk == "nova":
-                ready = ready and p.power >= 25
-            elif sk == "super":
-                ready = ready and p.power >= 50
+        ready, left = (skills_oc if p.cls == OC else ray_skills).ready(p, sk)
         active = (sk == "trace" and p.channel) or (sk == "super" and p.charge > 0)
         edge = (255, 255, 255) if active else (col if ready else (50, 56, 74))
         panel(s, (x, y0, 24, 20), edge, (14, 16, 26))
         if left > 0:
             hh = int(18 * min(1.0, left))
             pygame.draw.rect(s, (36, 40, 60), (x + 1, y0 + 19 - hh, 22, hh))
-        s.blit(skill_icon(sk, col if ready else (90, 96, 120)), (x + 7, y0 + 2))
+        s.blit(skill_icon(sk, col if ready else (90, 96, 120), p.cls), (x + 7, y0 + 2))
         b = BUTTONS[sk]
         if b in ("sq", "tri"):
             button(s, x + 12, y0 + 14, b)
@@ -350,7 +364,7 @@ def _tabs(s, g, which):
     button(s, 124, 9, "L1")
     button(s, 140, 9, "R1")
     p = g.hero
-    text(s, "L%d RAY TRACER" % p.level, W - 4, 3, GOLD, align="right")
+    text(s, "L%d %s" % (p.level, p.info["name"]), W - 4, 3, GOLD, align="right")
     text(s, "%d BYTES" % p.bytes, W - 4, 10, GOLD, align="right")
 
 
@@ -364,10 +378,10 @@ def gear(s, g):
         it = p.gear[slot]
         sel = area == "gear" and idx == k
         panel(s, (x, y, 36, 31), (255, 255, 255) if sel else (it.color if it else (40, 44, 60)), (16, 18, 28))
-        text(s, slot, x + 18, y + 2, DIM, align="center")
+        text(s, p.info["focus"] if slot == "FOCUS" else slot, x + 18, y + 2, DIM, align="center")
         if it:
             s.blit(g.art.icon(it), (x + 10, y + 11))
-    st = items.stats(p.level, p.gear)
+    st = p.st
     text(s, "DPS %d   LIFE %d   SHIELD %d%%" % (items.dps(st), st["life"],
                                                   100 * items.damage_reduction(st, p.level)), W // 2, 56, TEXT,
          align="center")
@@ -380,7 +394,7 @@ def gear(s, g):
         panel(s, (x, y, 44, 28), (255, 255, 255) if sel else (it.color if it else (36, 40, 54)), (14, 16, 24))
         if it:
             s.blit(g.art.icon(it), (x + 14, y + 6))
-            if items.score(p.level, p.gear, it) > 0.02:
+            if p.score(it) > 0.02:
                 pygame.draw.polygon(s, (90, 255, 120), [(x + 38, y + 4), (x + 41, y + 8), (x + 35, y + 8)])
             if it.legend:
                 s.set_at((x + 3, y + 3), (255, 150, 40))
@@ -394,14 +408,14 @@ def gear(s, g):
     else:
         text(s, it.name, 8, y + 4, it.color, big=True)
         yy = y + 14
-        for line, col in it.lines():
+        for line, col in it.lines(p.cls):
             if col is None:
                 yy += 2
                 continue
             text(s, line, 8, yy, col)
             yy += 7
         if area == "bag":
-            d, tg = items.compare(p.level, p.gear, it)
+            d, tg = p.compare(it)
             yy = y + 103
             text(s, "DPS %+.1f%%" % (d * 100), 8, yy, (90, 255, 120) if d >= 0 else (255, 100, 90))
             text(s, "TOUGHNESS %+.1f%%" % (tg * 100), 80, yy, (90, 255, 120) if tg >= 0 else (255, 100, 90))
@@ -419,12 +433,12 @@ def skills(s, g):
     _tabs(s, g, "skills")
     y = 22
     for k, sk in enumerate(ORDER):
-        name, btn, vs = SKILLS[sk]
+        name, btn, vs = p.skills[sk]
         sel = g.sk_cur == k
         rect = (3, y, W - 6, 55)
-        col = SKILL_COLS[sk]
+        col = p.info["skill_cols"][sk]
         panel(s, rect, (255, 255, 255) if sel else (50, 56, 80), (16, 18, 28) if sel else (11, 12, 20))
-        s.blit(skill_icon(sk, col), (8, y + 4))
+        s.blit(skill_icon(sk, col, p.cls), (8, y + 4))
         b = BUTTONS[sk]
         if b in ("sq", "tri"):
             button(s, 28, y + 8, b)
@@ -507,14 +521,19 @@ def title(s, g):
     text(s, "ACCESS", W // 2, 82, (90, 220, 255), align="center", big=True, scale=3)
     text(s, "AN OVERCLOCK DUNGEON CRAWL", W // 2, 110, DIM, align="center")
     entries = g.title_entries()
-    y = 140
+    y = 138
+    step = 17 if len(entries) <= 6 else 15 if len(entries) == 7 else 14
+    info = INFO[g.title_cls]
     for k, (key, label) in enumerate(entries):
         on = k == g.title_cur
         if on:
             pygame.draw.rect(s, (24, 34, 60), (24, y - 3, W - 48, 13))
             pygame.draw.rect(s, (100, 150, 255), (24, y - 3, W - 48, 13), 1)
-        text(s, label, W // 2, y, (255, 255, 255) if on else DIM, align="center", big=True)
-        y += 17
+        col = (255, 255, 255) if on else DIM
+        if key == "cls":
+            col = info["res_col"] if not on else tuple(min(255, c + 90) for c in info["res_col"])
+        text(s, label, W // 2, y, col, align="center", big=True)
+        y += step
     if g.confirm:
         panel(s, (20, 220, 200, 44), (255, 120, 90), (20, 10, 12))
         text(s, g.confirm, W // 2, 228, (255, 160, 140), align="center", big=True)
@@ -522,9 +541,12 @@ def title(s, g):
     else:
         h = g.saved_hero
         if h is not None:
-            text(s, "L%d RAY TRACER   %d KILLS   %d CLEARS" % (h.level, h.kills, h.clears), W // 2, max(238, y + 4),
-                 DIM, align="center")
-        hint_row(s, 300, (("act", "OK"), ("up", "CHOOSE")))
+            text(s, "L%d %s   %d KILLS   %d CLEARS" % (h.level, info["name"], h.kills, h.clears), W // 2,
+                 max(238, y + 4), DIM, align="center")
+        else:
+            for k, line in enumerate(items.wrap(info["blurb"], 54)):
+                text(s, line, W // 2, max(238, y + 4) + k * 8, DIM, align="center")
+        hint_row(s, 300, (("act", "OK"), ("up", "CHOOSE"), ("left", "CLASS")))
     text(s, "V%s" % g.version, W - 3, H - 8, (60, 64, 80), align="right")
 
 

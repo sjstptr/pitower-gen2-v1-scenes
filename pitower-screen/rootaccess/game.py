@@ -1,9 +1,12 @@
 """OVERCLOCK: ROOT ACCESS as one object the Pi scene and the PC window both drive: tick(input, dt),
 draw(dt). Modes: the title (a bot plays a demo hero behind it), loading a floor, play, the pause menu,
-the GEAR and SKILLS screens, and SEGMENTATION FAULT. The hero is saved as JSON between sessions."""
+the GEAR and SKILLS screens, and SEGMENTATION FAULT. Each class keeps its own hero, saved as JSON between
+sessions (version 2: {"heroes": {class: hero}, "current": class}; a version 1 save's one hero is a RAY
+TRACER and moves across, with a copy of the old file kept beside it)."""
 import json
 import os
 import random
+import shutil
 
 import pygame
 
@@ -11,6 +14,7 @@ from . import VERSION, items
 from .art import Art
 from .audio import Audio
 from .bot import Bot
+from .classes import CLASS_ORDER, INFO, RAY
 from .const import AREA, BOSS_PAGE, CAM_X, CAM_Y, H, PAGES, RING_NAMES, W
 from .hero import ORDER, Hero
 from .render import Renderer
@@ -27,7 +31,7 @@ GAME_LABELS = {"overclock": "OVERCLOCK", "overclock3d": "THIRD DIMENSION", "cach
 
 class Game:
     def __init__(self, platform="pc", seed=None, audio=True, save_path=None, autoplay=False, god=False,
-                 start_mode="title"):
+                 start_mode="title", cls=None):
         self.platform = platform
         self.seed = seed
         self.rnd = random.Random(seed)
@@ -36,8 +40,9 @@ class Game:
         self.audio = Audio(enabled=audio)
         self.save_path = save_path
         self.data = self._load()
-        h = self.data.get("hero")
-        self.saved_hero = Hero(h) if h else None
+        self.saved = {c: Hero(h) for c, h in self.data.get("heroes", {}).items() if c in INFO and h}
+        cur = self.data.get("current", RAY)
+        self.title_cls = cls or (cur if cur in INFO else RAY)
         self.autoplay = autoplay          # the bot plays the real hero too (testing, measuring)
         self.god = god
         self.show_stats = False
@@ -50,7 +55,7 @@ class Game:
         self.switch_to = []               # Pi: the other OVERCLOCK games, offered on the title menu
         self.switch_requested = None
         self.mode = "title"
-        self.title_cur = 0
+        self.title_cur = 1                # CONTINUE (or NEW), under the class row
         self.title_ring = self.saved_hero.ring if self.saved_hero else 3
         self.confirm = None
         self.pause_cur = 0
@@ -69,21 +74,42 @@ class Game:
             self.start(new=self.saved_hero is None)
 
     # ---------------------------------------------------------------- saving
+    @property
+    def saved_hero(self):
+        """The saved hero of the class picked on the title screen, or None."""
+        return self.saved.get(self.title_cls)
+
     def _load(self):
         if not self.save_path:
             return {}
         try:
             with open(self.save_path) as f:
-                return json.load(f)
+                data = json.load(f)
         except (OSError, ValueError):
             return {}
+        if not isinstance(data, dict):
+            return {}
+        if "hero" in data and "heroes" not in data:      # version 1: one hero, a RAY TRACER
+            try:
+                if not os.path.exists(self.save_path + ".v1"):
+                    shutil.copyfile(self.save_path, self.save_path + ".v1")
+            except OSError:
+                pass
+            h = data.pop("hero") or {}
+            cls = h.setdefault("cls", RAY)
+            data["heroes"] = {cls: h} if h else {}
+            data["current"] = cls
+            data["version"] = 2
+        return data
 
     def save(self):
         if not self.save_path or self.hero is None or self.world is None or self.world.demo:
             return
-        self.data["hero"] = self.hero.to_dict()
-        self.data["version"] = 1
-        self.saved_hero = Hero(self.data["hero"])
+        cls = self.hero.cls
+        self.data.setdefault("heroes", {})[cls] = self.hero.to_dict()
+        self.data["current"] = cls
+        self.data["version"] = 2
+        self.saved[cls] = Hero(self.data["heroes"][cls])
         try:
             os.makedirs(os.path.dirname(self.save_path) or ".", exist_ok=True)
             tmp = self.save_path + ".tmp"
@@ -102,14 +128,16 @@ class Game:
         self.bot = bot
         self.hero = world.hero
 
-    def _demo(self):
-        """A throwaway hero for the title screen: some levels, some gear, random skill variants."""
+    def _demo(self, cls=None):
+        """A throwaway hero for the title screen: the class picked there, some levels, some gear, random
+        skill variants."""
         rnd = self.rnd
+        cls = cls or self.title_cls
         lvl = rnd.randint(6, 15)
-        hero = Hero()
+        hero = Hero(cls=cls)
         hero.add_xp(sum(items.xp_to_next(k) for k in range(1, lvl)))
         for slot in items.SLOTS:
-            hero.gear[slot] = items.generate(rnd, lvl, items.roll_rarity(rnd, 2.0), slot)
+            hero.gear[slot] = items.generate(rnd, lvl, items.roll_rarity(rnd, 2.0), slot, cls=cls)
         for sk in ORDER:
             have = hero.variants(sk)
             if have:
@@ -123,7 +151,7 @@ class Game:
 
     def start(self, new=False):
         if new or self.saved_hero is None:
-            hero = Hero()
+            hero = Hero(cls=self.title_cls)
             ring, page = 3, 1
         else:
             hero = Hero(self.saved_hero.to_dict())
@@ -245,6 +273,10 @@ class Game:
         elif inp.down:
             self.title_cur = (self.title_cur + 1) % len(entries)
             self.audio.play("menu", gap=1)
+        elif (key == "cls" and inp.hit("act")) or (key != "ring" and (inp.left or inp.right)):
+            k = CLASS_ORDER.index(self.title_cls) + (-1 if inp.left else 1)
+            self.pick_class(CLASS_ORDER[k % len(CLASS_ORDER)])
+            self.audio.play("menu", gap=1)
         elif key == "ring" and (inp.left or inp.right):
             lo = self.saved_hero.ring_unlocked
             self.title_ring = max(lo, min(3, self.title_ring + (1 if inp.left else -1)))
@@ -254,7 +286,7 @@ class Game:
                 self.start()
             elif key == "new":
                 if self.saved_hero is not None:
-                    self.confirm = "ERASE YOUR L%d HERO?" % self.saved_hero.level
+                    self.confirm = "ERASE YOUR L%d %s?" % (self.saved_hero.level, INFO[self.title_cls]["name"])
                 else:
                     self.start(new=True)
             elif key == "ring":
@@ -267,13 +299,20 @@ class Game:
         elif inp.hit("back"):
             self.title_cur = len(entries) - 1
 
+    def pick_class(self, cls):
+        """The class row on the title screen: its saved hero (if any), and a demo of it behind the menu."""
+        self.title_cls = cls
+        h = self.saved_hero
+        self.title_ring = h.ring if h else 3
+        self._demo(cls)
+
     def title_entries(self):
-        out = []
+        out = [("cls", "<  %s  >" % INFO[self.title_cls]["name"])]
         if self.saved_hero is not None:
             out.append(("continue", "CONTINUE"))
             if self.saved_hero.ring_unlocked < 3:
                 out.append(("ring", "RING  < %d >  %s" % (self.title_ring, RING_NAMES[self.title_ring])))
-        out.append(("new", "NEW RAY TRACER"))
+        out.append(("new", "NEW " + INFO[self.title_cls]["name"]))
         for name in self.switch_to:
             out.append(("play:" + name, "PLAY " + GAME_LABELS.get(name, name.upper())))
         out.append(("exit", "QUIT" if self.platform == "pc" else "EXIT GAME"))
@@ -447,7 +486,7 @@ class Game:
             elif inp.hit("super"):
                 n = 0
                 for i, b in enumerate(p.bag):
-                    if b is not None and b.rarity <= items.TUNED and items.score(p.level, p.gear, b) <= 0.0:
+                    if b is not None and b.rarity <= items.TUNED and p.score(b) <= 0.0:
                         p.salvage(i)
                         n += 1
                 if n:

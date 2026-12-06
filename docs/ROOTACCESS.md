@@ -1,8 +1,8 @@
 # OVERCLOCK: ROOT ACCESS
 
 The fourth OVERCLOCK game, and the one that works the Pi 5 hardest: an isometric action RPG on the
-case's 240x320 front screen. You're a RAY TRACER, a caster who fights with light, hacking down
-through the rings of the machine. Every floor is generated fresh, with dynamic lighting, fog of war,
+case's 240x320 front screen. Play a RAY TRACER, a caster who fights with light, or an OVERCLOCKER, a
+brawler who runs on heat, and hack your way down through the rings of the machine. Every floor is generated fresh, with dynamic lighting, fog of war,
 packs of elites, caches full of loot, and a boss waiting at the bottom. Level up, unlock skill
 variants, chase GOLDEN SAMPLE gear that changes how your skills work, and go deeper for harder
 monsters and better drops.
@@ -13,23 +13,24 @@ monsters and better drops.
 
 ![ROOT ACCESS: eight moments from a run](images/rootaccess-showcase.png)
 
-This is version 0.2, a vertical slice: one class (the RAY TRACER) and one area (THE SWAP and its
-boss), played through four rings of difficulty. More classes and areas are planned. Like the other
+This is version 0.3: two classes and one area (THE SWAP and its boss), played through four rings of
+difficulty. More areas are planned. Like the other
 games it has no image or audio files: every sprite, light and tune is made in code.
 
 ## Controls
 
 The left stick moves. Skills aim at the enemy you're facing, or wherever you push the right stick.
+Both classes use the same buttons; the skill names are the RAY TRACER's / the OVERCLOCKER's.
 
 | Action | Xbox-style pad | PlayStation pad | Keyboard and mouse (PC) |
 |---|---|---|---|
 | Move | left stick or d-pad | left stick or d-pad | WASD |
 | Aim (and fire PHOTON) | right stick | right stick | the mouse, or the arrow keys |
-| PHOTON (hold) | RB | R1 | left mouse button |
-| NOVA | LB | L1 | Q or 1 |
-| BLINK | LT | L2 | Space or Shift |
-| TRACE (hold) | RT | R2 | right mouse button or 2 |
-| SUPERNOVA | Y | Triangle | F or 3 |
+| PHOTON / HAMMER (hold) | RB | R1 | left mouse button |
+| NOVA / THERMAL SPIKE | LB | L1 | Q or 1 |
+| BLINK / BOOST | LT | L2 | Space or Shift |
+| TRACE / FAN SPIN (hold) | RT | R2 | right mouse button or 2 |
+| SUPERNOVA / LN2 | Y | Triangle | F or 3 |
 | COOLANT (heal) | X | Square | R or 4 |
 | Open, use, pick, OK | A | Cross | E |
 | Back | B | Circle | Esc |
@@ -38,6 +39,14 @@ The left stick moves. Skills aim at the enemy you're facing, or wherever you pus
 
 Loot is picked up by walking over it. Walk up to a cache, a PATCH shrine or the way down and press
 **A / Cross**.
+
+## Choosing a class
+
+The top row of the title menu is the class: push **left or right** (on any row but RING) to switch
+between the RAY TRACER and the OVERCLOCKER, and the demo behind the menu switches to show that class.
+Each class has its own saved hero, with its own level, gear and bag, so you can play both.
+**CONTINUE** picks up the hero of the class shown, and **NEW <class>** starts that class over (it
+asks first if there's a hero to erase; the other class's hero is left alone).
 
 ## The RAY TRACER
 
@@ -66,6 +75,35 @@ time.
 | SUPERNOVA (10) | **PULSAR** (15): three quicker blasts; **BLACK HOLE** (19): a well that drags enemies in and crushes them |
 
 The level cap is 20.
+
+## The OVERCLOCKER
+
+A melee bruiser who fights up close and runs hot. He has more life than the RAY TRACER and takes 10%
+less damage, because he has to stand in the crowd. The right-hand globe is **HEAT** (orange), not
+power: it starts empty and fills as HAMMER and BOOST hits land (4 HEAT for each enemy hit, counting up
+to 3 a swing). Every point of HEAT adds 0.25% to all his damage, so at full HEAT he hits 25% harder.
+Stop hitting things for two seconds and it starts to cool off. Above 60 HEAT he gives off embers.
+
+| Skill | Cost | What it does |
+|---|---|---|
+| **HAMMER** | free, builds HEAT | Swings a heatsink hammer through everything in front of him while held. |
+| **THERMAL SPIKE** | 25 HEAT | Slams the floor: a ring of fire bursts out and sets enemies burning. |
+| **BOOST** | charges | Charges forward, smashing through and knocking aside everything in the way. Nothing can touch him as he goes. |
+| **FAN SPIN** | 10, then 14 HEAT a second | Hold to spin like a case fan, shredding everything around him. Moves at 75% speed. |
+| **LN2** | 12 s cooldown | Pours liquid nitrogen: everything around him freezes solid for a few seconds. Vents all his HEAT; the hotter he was, the harder it hits (double at full HEAT). |
+| **COOLANT** | 20 s cooldown | Restores 60% of his life. |
+
+| Skill | Variants (unlocks at level) |
+|---|---|
+| HAMMER | **HAMMER** (1); **WIDE SWING** (4): all the way round him, a little weaker; **AFTERSHOCK** (9): every third swing sends a shockwave ripping forward; **RED LINE** (14): hits harder the hotter he runs, double at full HEAT |
+| THERMAL SPIKE (2) | **MELTDOWN** (6): the floor stays molten for a few seconds; **OVERPRESSURE** (11): throws enemies back and stuns them; **CHAIN REACTION** (16): enemies it kills blow up, and so on |
+| BOOST (3) | **RAM** (7): hits much harder and stuns; **AFTERBURN** (12): leaves a trail of fire; **TWIN TURBO** (17): two charges, and they come back faster |
+| FAN SPIN (5) | **VORTEX** (8): drags enemies in; **BLADE STORM** (13): throws fan blades off in every direction; **TURBINE** (18): bigger, faster and harder-hitting |
+| LN2 (10) | **COLD BOOT** (15): also overclocks him for 6 seconds (faster attacks and moves); **THERMAL SHOCK** (19): frozen enemies take double damage |
+
+The usual rhythm: wade in swinging to build HEAT, dump it with THERMAL SPIKE or FAN SPIN when they're
+packed around you, BOOST to the next pack, and save LN2 for when you're running hot and it's getting
+ugly (or for the boss).
 
 ## Down through the machine
 
@@ -126,8 +164,9 @@ Monsters are always your level when you enter a floor, so the ring is what makes
 
 Items come in four rarities, the silicon lottery: **STOCK** (white), **TUNED** (blue), **BINNED**
 (yellow) and **GOLDEN SAMPLE** (orange). Better rarities roll more and bigger stats. There are six
-slots: **FOCUS** (your weapon: wands, staves, rods and orbs, each with its own speed and damage),
-**HEAD**, **CHEST**, **HANDS**, **FEET** and **CHIP**.
+slots: the weapon (the RAY TRACER's **FOCUS**: wands, staves, rods and orbs; the OVERCLOCKER's
+**WEAPON**: hammers, wrenches, fan axes and crowbars; each with its own speed and damage), **HEAD**,
+**CHEST**, **HANDS**, **FEET** and **CHIP**. Drops are always for the class you're playing.
 
 | Stat | What it does |
 |---|---|
@@ -137,13 +176,14 @@ slots: **FOCUS** (your weapon: wands, staves, rods and orbs, each with its own s
 | CRIT CHANCE, CRIT DAMAGE | critical hits |
 | CLOCK SPEED | attack speed |
 | COOLDOWNS | shorter cooldowns |
-| POWER PER SECOND | faster power regeneration |
+| POWER PER SECOND / HEAT PER HIT | faster power regeneration (RAY TRACER), more HEAT from each hit (OVERCLOCKER) |
 | LIFE PER HIT | heals you as you hit |
 | MOVE SPEED | faster on your feet |
 | DAMAGE TO ELITES | more damage to elites and bosses |
-| PHOTON / NOVA / TRACE / SUPERNOVA DAMAGE | more damage with that skill |
+| PHOTON / NOVA / TRACE / SUPERNOVA DAMAGE (HAMMER / THERMAL SPIKE / FAN SPIN / LN2) | more damage with that skill |
 
-Every GOLDEN SAMPLE carries a power that changes how a skill works:
+Every GOLDEN SAMPLE carries a power that changes how a skill works. ECC CHASSIS and GOLDEN RATIO drop
+for both classes; the rest are for one.
 
 | GOLDEN SAMPLE | Slot | Power |
 |---|---|---|
@@ -151,11 +191,22 @@ Every GOLDEN SAMPLE carries a power that changes how a skill works:
 | FERMI LENS | FOCUS | PHOTON pierces every enemy and hits 15% harder for each one |
 | QUANTUM TREADS | FEET | BLINK has 2 more charges and fires a nova where you land |
 | WHITE DWARF | CHIP | every NOVA that hits takes 0.2 s off SUPERNOVA's cooldown |
-| ECC CHASSIS | CHEST | every kill restores 3% life and 3 power |
+| ECC CHASSIS | CHEST | every kill restores 3% life and 3 power (or HEAT) |
 | THERMAL GRIPS | HANDS | enemies killed by TRACE explode for 200% weapon damage |
 | HALO OF RECURSION | HEAD | NOVA reaches much further and sets enemies burning |
 | PHOTON CANNON | HANDS | every 4th PHOTON is a huge bolt that blows up for 400% weapon damage |
 | GOLDEN RATIO | CHIP | +10% crit chance, and crits take 0.1 s off every cooldown |
+
+For the OVERCLOCKER:
+
+| GOLDEN SAMPLE | Slot | Power |
+|---|---|---|
+| THE DELIDDER | WEAPON | every HAMMER swing also sends a shockwave forward for 100% weapon damage |
+| THERMAL PASTE MITTS | HANDS | HAMMER builds double HEAT, and every hit at full HEAT heals you |
+| NITRO BOOTS | FEET | BOOST has 2 more charges and ends in a THERMAL SPIKE |
+| CUSTOM WATERBLOCK | CHEST | FAN SPIN burns half as much HEAT and heals you as it hits |
+| MODDED BIOS | HEAD | THERMAL SPIKE reaches 70% further and hits 50% harder |
+| DEWAR CORE | CHIP | LN2 cools down twice as fast and its freeze lasts twice as long |
 
 **The GEAR screen** (Select) shows what you're wearing, your 20-slot bag, and your DPS, life and
 shielding. Items that would be an upgrade have a green arrow, and the tooltip shows how an item
@@ -168,7 +219,9 @@ them on yet.
 ## Saving
 
 The game saves your hero every minute, on every level up and boss kill, and when you pick **SAVE AND
-QUIT** on the pause menu. **CONTINUE** on the title menu puts you on a freshly generated floor of the
+QUIT** on the pause menu. Each class's hero is kept separately in the same save file; a save from
+version 0.2 (one RAY TRACER) carries over as your RAY TRACER, and a copy of the old file is kept next
+to it as `rootaccess.json.v1`. **CONTINUE** on the title menu puts you on a freshly generated floor of the
 page you'd reached. Leave the game alone for three minutes and it saves and goes back to the title screen, where a
 demo plays itself.
 
@@ -183,12 +236,13 @@ After `sudo ./install.sh` ROOT ACCESS is in the scene cycle after CACHE PRIZES.
 - 30 frames a second on a Raspberry Pi 5. The game uses about 9 ms of each 33 ms frame for its
   simulation, lighting, glow and particles, with a hundred or more monsters awake.
 - Sound works like the other games: through whatever the Pi's desktop uses, Bluetooth included.
-- On the case LEDs, half the strip is your life (red) and half your power (blue), like the globes,
-  with flashes for hits, novas, supernovas and elites, and a gold sweep for a GOLDEN SAMPLE, a level
+- On the case LEDs, half the strip is your life (red) and half your power (blue) or HEAT (orange),
+  like the globes, with flashes for hits, novas and spikes, supernovas and LN2, and elites, and a gold sweep for a GOLDEN SAMPLE, a level
   up or the boss going down.
-- Your hero is saved in `/var/lib/pitower-screen/rootaccess.json`.
+- Your heroes are saved in `/var/lib/pitower-screen/rootaccess.json`.
 - `cd /opt/pitower-screen && python3 -m rootaccess.bench` measures how long frames take with
-  growing hordes (`--fx` adds novas and supernovas). The running game logs its own frame timing to
+  growing hordes (`--fx` adds novas and supernovas; `--oc` plays an OVERCLOCKER, whose `--fx` is
+  THERMAL SPIKES and LN2). The running game logs its own frame timing to
   `journalctl -u lcd_script` every 30 seconds.
 - Debugging aid: `touch /var/lib/pitower-screen/rootaccess-snap` saves the next frame as
   `/var/lib/pitower-screen/rootaccess-snap.png`.
@@ -201,9 +255,9 @@ Set up Python as in [OVERCLOCK's PC steps](OVERCLOCK.md#on-a-pc), then:
 python pc/play_rootaccess.pyw
 ```
 
-- The mouse aims: hold the left button for PHOTON and the right button for TRACE.
+- The mouse aims: hold the left button for PHOTON (HAMMER) and the right button for TRACE (FAN SPIN).
 - **F11** toggles fullscreen, **F12** saves a screenshot to `pc/screenshots/`, **F3** shows frame
   timings.
 - `python pc/play_rootaccess.pyw --bot` lets the bot play a hero of its own (saved separately).
 - The strip on the right of the window previews the case's 35 LEDs.
-- Your hero is saved in `pc/save/rootaccess.json`.
+- Your heroes are saved in `pc/save/rootaccess.json`.

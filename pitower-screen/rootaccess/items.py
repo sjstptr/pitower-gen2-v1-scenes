@@ -3,14 +3,16 @@ SAMPLE), an item level and a handful of affixes; GOLDEN SAMPLES also carry a pow
 skill works. Also the hero's stats, worked out from level and gear, and how an item would change them."""
 import random
 
+from .classes import INFO, OC, RAY
+
 SLOTS = ["FOCUS", "HEAD", "CHEST", "HANDS", "FEET", "CHIP"]
 STOCK, TUNED, BINNED, GOLDEN = range(4)
 RARITY_NAMES = ["STOCK", "TUNED", "BINNED", "GOLDEN SAMPLE"]
 RARITY_COLS = [(200, 200, 205), (100, 150, 255), (255, 228, 80), (255, 150, 30)]
 RARITY_MULT = [1.0, 1.06, 1.12, 1.2]
 
-# FOCUS bases: name, attacks per second, damage factor
-WEAPONS = [("PRISM WAND", 1.4, 0.82), ("QUARTZ STAFF", 0.95, 1.42), ("FIBER ROD", 1.15, 1.12), ("LENS ORB", 1.25, 0.97)]
+# FOCUS (weapon) bases per class: name, attacks per second, damage factor
+WEAPONS = INFO[RAY]["weapons"]
 ARMORS = {
     "HEAD": (["VISOR", "HOOD", "HEATSINK CROWN"], 1.0),
     "CHEST": (["CHASSIS", "COAT", "FIBER VEST"], 1.5),
@@ -45,17 +47,28 @@ AFFIXES = {
     "super": ("+{}% SUPERNOVA DAMAGE", _r(lambda L: 8, lambda L: 16), ("HEAD", "CHEST", "FEET")),
 }
 
-# GOLDEN SAMPLE powers: slot, name, base, what it does
+# GOLDEN SAMPLE powers: slot, name, base, what it does, the class it drops for (None: everyone)
 LEGENDS = {
-    "mirror": ("FOCUS", "INFINITE MIRROR", "QUARTZ STAFF", "TRACE REFLECTS 3 MORE TIMES AND HITS 30% HARDER AFTER EACH"),
-    "fermi": ("FOCUS", "FERMI LENS", "LENS ORB", "PHOTON PIERCES EVERY ENEMY AND HITS 15% HARDER FOR EACH ONE"),
-    "quantum": ("FEET", "QUANTUM TREADS", "TREADS", "BLINK HAS 2 MORE CHARGES AND FIRES A NOVA WHERE YOU LAND"),
-    "dwarf": ("CHIP", "WHITE DWARF", "CORE", "EVERY NOVA BOLT THAT HITS TAKES 0.2S OFF SUPERNOVA'S COOLDOWN"),
-    "ecc": ("CHEST", "ECC CHASSIS", "CHASSIS", "EVERY KILL RESTORES 3% LIFE AND 3 POWER"),
-    "thermal": ("HANDS", "THERMAL GRIPS", "GRIPS", "ENEMIES KILLED BY TRACE EXPLODE FOR 200% WEAPON DAMAGE"),
-    "halo": ("HEAD", "HALO OF RECURSION", "VISOR", "NOVA REACHES MUCH FURTHER AND SETS ENEMIES BURNING"),
-    "cannon": ("HANDS", "PHOTON CANNON", "GAUNTLETS", "EVERY 4TH PHOTON IS A HUGE BOLT THAT BLOWS UP FOR 400% WEAPON DAMAGE"),
-    "golden": ("CHIP", "GOLDEN RATIO", "CRYSTAL", "+10% CRIT CHANCE. CRITS TAKE 0.1S OFF EVERY COOLDOWN"),
+    "mirror": ("FOCUS", "INFINITE MIRROR", "QUARTZ STAFF", "TRACE REFLECTS 3 MORE TIMES AND HITS 30% HARDER AFTER EACH",
+               RAY),
+    "fermi": ("FOCUS", "FERMI LENS", "LENS ORB", "PHOTON PIERCES EVERY ENEMY AND HITS 15% HARDER FOR EACH ONE", RAY),
+    "quantum": ("FEET", "QUANTUM TREADS", "TREADS", "BLINK HAS 2 MORE CHARGES AND FIRES A NOVA WHERE YOU LAND", RAY),
+    "dwarf": ("CHIP", "WHITE DWARF", "CORE", "EVERY NOVA BOLT THAT HITS TAKES 0.2S OFF SUPERNOVA'S COOLDOWN", RAY),
+    "ecc": ("CHEST", "ECC CHASSIS", "CHASSIS", "EVERY KILL RESTORES 3% LIFE AND 3 POWER OR HEAT", None),
+    "thermal": ("HANDS", "THERMAL GRIPS", "GRIPS", "ENEMIES KILLED BY TRACE EXPLODE FOR 200% WEAPON DAMAGE", RAY),
+    "halo": ("HEAD", "HALO OF RECURSION", "VISOR", "NOVA REACHES MUCH FURTHER AND SETS ENEMIES BURNING", RAY),
+    "cannon": ("HANDS", "PHOTON CANNON", "GAUNTLETS",
+               "EVERY 4TH PHOTON IS A HUGE BOLT THAT BLOWS UP FOR 400% WEAPON DAMAGE", RAY),
+    "golden": ("CHIP", "GOLDEN RATIO", "CRYSTAL", "+10% CRIT CHANCE. CRITS TAKE 0.1S OFF EVERY COOLDOWN", None),
+    "delid": ("FOCUS", "THE DELIDDER", "HEATSINK HAMMER", "EVERY HAMMER SWING ALSO SENDS A SHOCKWAVE FORWARD FOR 100% "
+              "WEAPON DAMAGE", OC),
+    "paste": ("HANDS", "THERMAL PASTE MITTS", "GLOVES",
+              "HAMMER BUILDS DOUBLE HEAT, AND EVERY HIT AT FULL HEAT HEALS YOU", OC),
+    "nitro": ("FEET", "NITRO BOOTS", "BOOTS", "BOOST HAS 2 MORE CHARGES AND ENDS IN A THERMAL SPIKE", OC),
+    "waterblock": ("CHEST", "CUSTOM WATERBLOCK", "CHASSIS", "FAN SPIN BURNS HALF AS MUCH HEAT AND HEALS YOU AS IT HITS",
+                   OC),
+    "bios": ("HEAD", "MODDED BIOS", "HEATSINK CROWN", "THERMAL SPIKE REACHES 70% FURTHER AND HITS 50% HARDER", OC),
+    "dewar": ("CHIP", "DEWAR CORE", "CORE", "LN2 COOLS DOWN TWICE AS FAST AND ITS FREEZE LASTS TWICE AS LONG", OC),
 }
 
 PREFIX = {"compute": "OVERCLOCKED", "uptime": "STABLE", "crit": "PRECISE", "critdmg": "BRUTAL", "clock": "SNAPPY",
@@ -90,16 +103,17 @@ class Item:
     def stat(self, key):
         return sum(v for k, v in self.affixes if k == key)
 
-    def lines(self):
-        """The tooltip text, top to bottom: (text, colour)."""
-        out = [("%s  %s" % (RARITY_NAMES[self.rarity], self.slot), self.color),
+    def lines(self, cls=RAY):
+        """The tooltip text, top to bottom: (text, colour), worded for the class wearing it."""
+        slot = INFO[cls]["focus"] if self.slot == "FOCUS" else self.slot
+        out = [("%s  %s" % (RARITY_NAMES[self.rarity], slot), self.color),
                ("ITEM LEVEL %d" % self.ilvl, (140, 140, 150))]
         if self.dmg:
             out.append(("%d-%d DAMAGE  %.2f PER SECOND" % (self.dmg[0], self.dmg[1], self.aps), (235, 235, 240)))
         elif self.armor:
             out.append(("%d SHIELDING" % self.armor, (235, 235, 240)))
         for k, v in self.affixes:
-            out.append((AFFIXES[k][0].format(v), (130, 170, 255)))
+            out.append((affix_label(k, cls).format(v), (130, 170, 255)))
         if self.legend:
             out.append(("*", None))
             out.extend((t, (255, 160, 50)) for t in wrap(LEGENDS[self.legend][3], 30))
@@ -107,6 +121,14 @@ class Item:
 
     def value(self):
         return int((3 + self.ilvl) * (1, 2, 5, 15)[self.rarity])
+
+
+def affix_label(key, cls=RAY):
+    """How an affix reads for a class: skill bonuses and POWER/HEAT name the class's own."""
+    lab = INFO[cls]["affix"].get(key)
+    if lab is None:
+        return AFFIXES[key][0]
+    return lab if "{}" in lab else "+{}% " + lab + " DAMAGE"
 
 
 def wrap(text, width):
@@ -129,10 +151,11 @@ def roll_rarity(rnd, bonus=1.0, floor=STOCK):
     return rnd.choices(range(4), w)[0]
 
 
-def generate(rnd, ilvl, rarity=None, slot=None, legend=None, bonus=1.0):
+def generate(rnd, ilvl, rarity=None, slot=None, legend=None, bonus=1.0, cls=RAY):
+    """A random item for a class (its weapons, its GOLDEN SAMPLES, its names)."""
     rarity = roll_rarity(rnd, bonus) if rarity is None else rarity
     if legend is None and rarity == GOLDEN:
-        cands = [k for k, v in LEGENDS.items() if slot is None or v[0] == slot]
+        cands = [k for k, v in LEGENDS.items() if (slot is None or v[0] == slot) and v[4] in (None, cls)]
         legend = rnd.choice(cands) if cands else None
         if legend is None:
             rarity = BINNED
@@ -143,7 +166,8 @@ def generate(rnd, ilvl, rarity=None, slot=None, legend=None, bonus=1.0):
     dmg = aps = None
     armor = 0
     if slot == "FOCUS":
-        names = [w for w in WEAPONS if not legend or w[0] == LEGENDS[legend][2]]
+        weapons = INFO[cls]["weapons"]
+        names = [w for w in weapons if not legend or w[0] == LEGENDS[legend][2]] or weapons
         base, aps, f = rnd.choice(names)
         avg = (7 + 2.3 * ilvl) * f * mult * rnd.uniform(0.93, 1.07)
         dmg = (max(1, int(avg * 0.8)), max(2, int(avg * 1.2)))
@@ -164,7 +188,7 @@ def generate(rnd, ilvl, rarity=None, slot=None, legend=None, bonus=1.0):
     if rarity == STOCK:
         name = base
     elif rarity == TUNED:
-        name = PREFIX[keys[0]] + " " + base if keys else base
+        name = INFO[cls]["prefix"].get(keys[0], PREFIX[keys[0]]) + " " + base if keys else base
     elif rarity == BINNED:
         name = rnd.choice(SYL_A) + rnd.choice(SYL_B) + " " + base.split()[-1]
     else:
@@ -176,10 +200,11 @@ def generate(rnd, ilvl, rarity=None, slot=None, legend=None, bonus=1.0):
 BARE = Item("FOCUS", "BARE HANDS", STOCK, 1, [], (2, 4), 1.2)
 
 
-def stats(level, gear):
-    """Everything the fight needs, from level and equipped items (a dict slot -> Item)."""
+def stats(level, gear, cls=RAY):
+    """Everything the fight needs, from class, level and equipped items (a dict slot -> Item)."""
+    info = INFO[cls]
     s = {"compute": 10 + 3 * (level - 1), "uptime": 8 + 2 * (level - 1), "crit": 5.0, "critdmg": 50.0,
-         "clock": 0.0, "latency": 0.0, "watts": 9.0, "shield": 0.0, "ecc": 0.0, "move": 0.0, "elite": 0.0,
+         "clock": 0.0, "latency": 0.0, "watts": info["watts"], "shield": 0.0, "ecc": 0.0, "move": 0.0, "elite": 0.0,
          "photon": 0.0, "nova": 0.0, "trace": 0.0, "super": 0.0}
     legends = set()
     for it in gear.values():
@@ -195,7 +220,9 @@ def stats(level, gear):
     w = gear.get("FOCUS") or BARE
     s["dmg"] = w.dmg
     s["aps"] = w.aps * (1 + s["clock"] / 100)
-    s["life"] = 60 + 8 * s["uptime"]
+    base, per = info["life"]
+    s["life"] = base + per * s["uptime"]
+    s["taken"] = info["taken"]
     s["mult"] = 1 + s["compute"] / 100
     s["legends"] = legends
     s["level"] = level
@@ -213,21 +240,21 @@ def dps(st):
 
 
 def toughness(st, mlvl):
-    return st["life"] / (1 - damage_reduction(st, mlvl))
+    return st["life"] / (1 - damage_reduction(st, mlvl)) / st["taken"]
 
 
-def compare(level, gear, item):
+def compare(level, gear, item, cls=RAY):
     """(DPS change, toughness change) as fractions, if `item` replaced what's in its slot."""
-    now = stats(level, gear)
+    now = stats(level, gear, cls)
     g2 = dict(gear)
     g2[item.slot] = item
-    new = stats(level, g2)
+    new = stats(level, g2, cls)
     return dps(new) / dps(now) - 1, toughness(new, level) / toughness(now, level) - 1
 
 
-def score(level, gear, item):
+def score(level, gear, item, cls=RAY):
     """One number the bot uses to decide what to wear."""
-    d, t = compare(level, gear, item)
+    d, t = compare(level, gear, item, cls)
     return d + t * 0.6 + (0.25 if item.legend else 0)
 
 

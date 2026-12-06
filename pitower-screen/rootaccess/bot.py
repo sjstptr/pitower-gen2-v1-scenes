@@ -1,17 +1,20 @@
-"""A bot that plays the RAY TRACER: it plays the demo behind the title screen, and lets the game be
-tested and measured hands-free. It kites, picks targets (bosses and elites first), uses every skill
-it has, dodges telegraphs, drinks COOLANT when low, loots, opens caches, uses PATCH shrines, explores,
-takes the way down, wears whatever scores better and picks skill variants as they unlock."""
+"""A bot that plays either class: it plays the demo behind the title screen, and lets the game be tested
+and measured hands-free. It picks targets (bosses and elites first); as a RAY TRACER it kites, as an
+OVERCLOCKER it wades in. It uses every skill it has, dodges telegraphs, drinks COOLANT when low, loots,
+opens caches, uses PATCH shrines, explores, takes the way down, wears whatever scores better and picks
+skill variants as they unlock."""
 import math
 
 import numpy as np
 
-from . import items
+from .classes import OC
 from .const import BOSS, GH, GW
 from .hero import ORDER
 
 PREFER = {"photon": [2, 1, 3, 0], "nova": [1, 3, 2, 0], "blink": [1, 2, 3, 0], "trace": [1, 3, 2, 0],
           "super": [0, 1, 2]}
+PREFER_OC = {"photon": [3, 1, 2, 0], "nova": [3, 1, 2, 0], "blink": [1, 3, 2, 0], "trace": [1, 3, 2, 0],
+             "super": [2, 1, 0]}
 
 
 class Bot:
@@ -39,9 +42,9 @@ class Bot:
             return
         self.gear_t = 2.0
         for i, it in enumerate(p.bag):
-            if it is not None and items.score(p.level, p.gear, it) > 0.02:
+            if it is not None and p.score(it) > 0.02:
                 p.equip(i)
-        bag = [(items.score(p.level, p.gear, it), i) for i, it in enumerate(p.bag) if it is not None]
+        bag = [(p.score(it), i) for i, it in enumerate(p.bag) if it is not None]
         if len(bag) > 14:
             for _, i in sorted(bag)[:len(bag) - 10]:
                 p.salvage(i)
@@ -54,7 +57,7 @@ class Bot:
                 if self.random_variants and self.rnd is not None:
                     v = self.rnd.choice(have)
                 else:
-                    v = next(x for x in PREFER[sk] if x in have)
+                    v = next(x for x in (PREFER_OC if p.cls == OC else PREFER)[sk] if x in have)
                 if v != p.variant[sk]:
                     p.set_variant(sk, v)
 
@@ -88,28 +91,16 @@ class Bot:
                 act["fire"] = True
                 boss = h.kind[i] == BOSS
                 elite = h.rank[i] > 0
-                if p.unlocked("trace"):
-                    if self.tracing:
-                        self.tracing = p.power > 12 and td > 1.5
-                    else:
-                        self.tracing = p.power > 55 and 2.2 < td < 8 and (crowd >= 3 or elite or boss)
-                    act["trace"] = self.tracing
-                act["nova"] = near >= 4 or (near >= 1 and (elite or boss) and p.power > 45)
-                act["super"] = crowd >= 10 or (boss and td < 3.5) or (elite and td < 3 and p.hp < p.life_max * 0.6)
-                act["blink"] = near >= 7 or (p.hp < p.life_max * 0.3 and near >= 2)
-                close = seen & (d < 3.2)
-                if close.any():          # back away from the crowd's middle, sideways a little
-                    cxm, cym = float(dx[close].mean()), float(dy[close].mean())
-                    m = math.hypot(cxm, cym) or 1
-                    act["move"] = (-cxm / m - cym / m * 0.5, -cym / m + cxm / m * 0.5)
-                elif td > 6.0:
-                    act["move"] = self._toward(float(pos[i, 0]), float(pos[i, 1]))
+                if p.cls == OC:
+                    self._brawl(act, i, td, d, seen, boss, elite, pos)
+                else:
+                    self._kite(act, i, td, d, dx, dy, seen, near, crowd, boss, elite, pos)
         if p.hp < p.life_max * 0.35:
             act["potion"] = True
         if danger is not None:
             ax, ay, hard = danger
             act["move"] = (ax, ay)
-            if hard and p.blink_charges > 0 and p.power >= 12:
+            if hard and p.blink_charges > 0 and (p.cls == OC or p.power >= 12):
                 act["blink"] = True
             act["trace"] = False
             self.tracing = False
@@ -125,6 +116,54 @@ class Bot:
         if act.get("blink") and act["move"] == (0.0, 0.0):
             act["move"] = (-p.fx, -p.fy)
         return act
+
+    def _kite(self, act, i, td, d, dx, dy, seen, near, crowd, boss, elite, pos):
+        """The RAY TRACER: keep some distance and let the light do the work."""
+        p = self.w.hero
+        if p.unlocked("trace"):
+            if self.tracing:
+                self.tracing = p.power > 12 and td > 1.5
+            else:
+                self.tracing = p.power > 55 and 2.2 < td < 8 and (crowd >= 3 or elite or boss)
+            act["trace"] = self.tracing
+        act["nova"] = near >= 4 or (near >= 1 and (elite or boss) and p.power > 45)
+        act["super"] = crowd >= 10 or (boss and td < 3.5) or (elite and td < 3 and p.hp < p.life_max * 0.6)
+        act["blink"] = near >= 7 or (p.hp < p.life_max * 0.3 and near >= 2)
+        close = seen & (d < 3.2)
+        if close.any():          # back away from the crowd's middle, sideways a little
+            cxm, cym = float(dx[close].mean()), float(dy[close].mean())
+            m = math.hypot(cxm, cym) or 1
+            act["move"] = (-cxm / m - cym / m * 0.5, -cym / m + cxm / m * 0.5)
+        elif td > 6.0:
+            act["move"] = self._toward(float(pos[i, 0]), float(pos[i, 1]))
+
+    def _brawl(self, act, i, td, d, seen, boss, elite, pos):
+        """The OVERCLOCKER: get in close, swing to build HEAT, spend it when they're packed round him."""
+        w = self.w
+        p = w.hero
+        reach = 1.6 + float(w.horde.rad[i])
+        hugging = int((seen & (d < 2.2)).sum())
+        crowd = int((seen & (d < 4.0)).sum())
+        heat = p.power
+        act["fire"] = td < reach + 0.4
+        if td > reach - 0.3:
+            act["move"] = self._toward(float(pos[i, 0]), float(pos[i, 1]))
+        if p.unlocked("trace"):
+            if self.tracing:
+                self.tracing = heat > 4 and hugging >= 2
+            else:
+                self.tracing = heat >= 30 and (hugging >= 5 or (hugging >= 3 and heat >= 60))
+            act["trace"] = self.tracing
+        big = (elite or boss) and td < 2.6 and heat >= 50
+        act["nova"] = not self.tracing and heat >= 25 and (hugging >= 3 or big)
+        act["super"] = crowd >= 9 or (boss and td < 4 and heat >= 60) or (elite and td < 3 and heat >= 40) \
+            or (p.hp < p.life_max * 0.4 and hugging >= 3)
+        far = 3.5 < td < 6.5 and w.visible[int(pos[i, 1]), int(pos[i, 0])]
+        act["blink"] = far or (p.hp < p.life_max * 0.25 and hugging >= 3)
+        if act["blink"] and not far:             # out through the thinnest side
+            act["move"] = (-act["aim"][0], -act["aim"][1])
+        elif act["blink"]:
+            act["move"] = act["aim"]
 
     def _danger(self):
         """Somewhere to step out of: (direction x, direction y, whether it's worth a blink), or None."""
@@ -159,7 +198,16 @@ class Bot:
                                                                                        ex / math.sqrt(L2))
                         return nx, ny, b.state == "lane" and b.t < 0.3
                 for x0, y0, x1, y1 in b.scythes:
-                    if math.hypot(p.x - bx, p.y - by) < 4.0:
+                    if p.cls == OC:                  # up close: only step off the blades themselves
+                        ex, ey = x1 - x0, y1 - y0
+                        L2 = ex * ex + ey * ey or 1
+                        t = max(0.0, min(1.0, ((p.x - x0) * ex + (p.y - y0) * ey) / L2))
+                        qx, qy = x0 + t * ex, y0 + t * ey
+                        dd = math.hypot(p.x - qx, p.y - qy)
+                        if dd < 0.9:
+                            m = dd or 1
+                            return (p.x - qx) / m, (p.y - qy) / m, False
+                    elif math.hypot(p.x - bx, p.y - by) < 4.0:
                         m = math.hypot(p.x - bx, p.y - by) or 1
                         return (p.x - bx) / m, (p.y - by) / m, False
         return None

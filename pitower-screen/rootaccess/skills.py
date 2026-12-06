@@ -130,6 +130,12 @@ def use(w, act, dt):
             blink(w, fx, fy)
     if act.get("super") and hero.unlocked("super") and hero.cd["super"] <= 0 and hero.power >= SUPER_COST and not busy:
         supernova(w, fx, fy, cdr)
+    potion(w, act)
+
+
+def potion(w, act):
+    """Square: a COOLANT flask, the same for every class."""
+    hero = w.hero
     if act.get("potion") and hero.cd["potion"] <= 0 and hero.hp < hero.life_max:
         hero.cd["potion"] = POTION_CD
         hero.hp = min(hero.life_max, hero.hp + hero.life_max * 0.6)
@@ -139,6 +145,20 @@ def use(w, act, dt):
         w.events.append(("potion", 0))
     elif act.get("potion") and hero.cd["potion"] > 0:
         w.sound("empty")
+
+
+def ready(p, sk):
+    """(usable now, fraction of its cooldown still to go) for the skill bar and the bot."""
+    if sk == "blink":
+        return (p.blink_charges > 0 and p.power >= BLINK_COST,
+                0.0 if p.blink_charges > 0 else p.blink_cd / max(p.blink_recharge(), 0.01))
+    if sk == "trace":
+        return p.channel or p.power >= TRACE_START, 0.0
+    if sk == "photon":
+        return True, 0.0
+    total = {"nova": NOVA_CD * p.cdr(), "super": SUPER_CD * p.cdr(), "potion": POTION_CD}[sk]
+    ok = p.cd[sk] <= 0 and p.power >= {"nova": NOVA_COST, "super": SUPER_COST, "potion": 0.0}[sk]
+    return ok, p.cd[sk] / max(total, 0.01)
 
 
 def photon(w, fx, fy):

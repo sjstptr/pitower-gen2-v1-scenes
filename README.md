@@ -97,20 +97,21 @@ Controls, rooms, weapons, chips and bosses: **[docs/CACHEPRIZES.md](docs/CACHEPR
 </p>
 
 The fourth game is an isometric action RPG, and the one that works the Pi hardest. Play the RAY
-TRACER, a caster who fights with light, down through procedurally generated floors of THE SWAP:
+TRACER, a caster who fights with light, or the OVERCLOCKER, a hammer-swinging brawler who runs on
+HEAT and freezes crowds with LN2, down through procedurally generated floors of THE SWAP:
 sleeping packs that wake together, champion and rare elites with powers like FIREWALLED and MORTAR,
 caches that burst with loot, PATCH shrines, and THE OOM KILLER, a three-phase boss, waiting at the
-bottom. Five skills, each with variants that unlock as you level; gear in four rarities, from STOCK
+bottom. Five skills per class, each with variants that unlock as you level; gear in four rarities, from STOCK
 to GOLDEN SAMPLES that change how a skill works; GEAR and SKILLS screens with upgrade comparisons;
-and four rings of difficulty to go deeper into. On the case LEDs, the strip is your life and power,
-with flashes for novas, elites and golden drops.
+and four rings of difficulty to go deeper into. On the case LEDs, the strip is your life and power
+(or HEAT), with flashes for novas, elites and golden drops.
 
 ![Eight moments from ROOT ACCESS](docs/images/rootaccess-showcase.png)
 
 - Pick **PLAY ROOT ACCESS** on any other game's title menu, or `screen-style rootaccess`.
 - 30 frames a second on a Raspberry Pi 5, with per-tile dynamic lighting, fog of war, bloom,
   thousands of particles and a hundred or more monsters awake.
-- Version 0.2: one class and one area so far. Your hero is saved between sessions.
+- Version 0.3: two classes and one area so far. Each class's hero is saved between sessions.
 - On a PC the mouse aims: `python pc/play_rootaccess.pyw`.
 
 Controls, skills, loot, elites and the boss: **[docs/ROOTACCESS.md](docs/ROOTACCESS.md)**.

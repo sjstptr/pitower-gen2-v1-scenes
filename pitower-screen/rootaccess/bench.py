@@ -2,9 +2,10 @@
 rising sizes, and each step reports the frame work (update + draw + RGB565 conversion) the way the
 case screen would need it.
 
-    cd /opt/pitower-screen && python3 -m rootaccess.bench [--fx] [seconds per step] [targets...]
+    cd /opt/pitower-screen && python3 -m rootaccess.bench [--fx] [--oc] [seconds per step] [targets...]
 
 --fx sets off a SUPERNOVA every two seconds and a NOVA every half second: the particle-heavy case.
+--oc plays an OVERCLOCKER instead (with --fx: LN2 every two seconds, a THERMAL SPIKE every half second).
 """
 import os
 import sys
@@ -18,7 +19,7 @@ import numpy as np  # noqa: E402
 import pygame  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from rootaccess import skills  # noqa: E402
+from rootaccess import skills, skills_oc  # noqa: E402
 from rootaccess.const import SPAM, THREAD, ZOMBIE  # noqa: E402
 from rootaccess.game import Game  # noqa: E402
 
@@ -49,7 +50,8 @@ def top_up(w, target):
 def main():
     args = sys.argv[1:]
     fx = "--fx" in args
-    args = [a for a in args if a != "--fx"]
+    cls = "overclocker" if "--oc" in args else None
+    args = [a for a in args if a not in ("--fx", "--oc")]
     secs = float(args[0]) if args else 20
     targets = [int(a) for a in args[1:]] or [40, 100, 160, 250]
     pygame.display.init()
@@ -57,7 +59,7 @@ def main():
     dt = 1 / 30
     print("target  enemies  on-screen  particles   avg ms   p95 ms  worst ms   update  draw  light  glow  565")
     for tg in targets:
-        g = Game("pi", seed=7, audio=False, god=True)
+        g = Game("pi", seed=7, audio=False, god=True, cls=cls)
         g.autoplay = True
         g.mode = "play"
         w = g.world
@@ -72,7 +74,12 @@ def main():
             g.tick(None, dt)
             if g.world is not w:                 # the bot found the way down
                 w = g.world
-            if fx and f % 60 == 30:
+            if fx and cls and f % 60 == 30:
+                skills_oc.ln2(w)
+            elif fx and cls and f % 15 == 0:
+                w.hero.power = 100
+                skills_oc.spike(w, w.hero.x, w.hero.y)
+            elif fx and f % 60 == 30:
                 skills.release(w)
             elif fx and f % 15 == 0:
                 w.hero.power = 100

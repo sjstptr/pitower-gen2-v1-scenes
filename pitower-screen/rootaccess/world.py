@@ -1,4 +1,4 @@
-"""One floor of the machine: the dungeon, the RAY TRACER, the horde in its packs, everything in
+"""One floor of the machine: the dungeon, the hero, the horde in its packs, everything in
 flight, the loot on the floor, caches, PATCH shrines, the way down, and (on the last page) THE OOM
 KILLER. The game wraps a World per floor; the hero carries over between them."""
 import math
@@ -7,8 +7,9 @@ import time
 
 import numpy as np
 
-from . import items, skills
+from . import items, skills, skills_oc
 from .boss import spawn_boss
+from .classes import OC
 from .const import (BLOAT, BOSS, BOSS_PAGE, CHAMPION, GH, GW, HH, HW, KINDS, MINION, NORMAL, POWERS, RANK_DMG,
                     RANK_HP, RANK_XP, RARE, RARE_A, RARE_B, RING_DMG, RING_HP, RING_LOOT, RING_XP, SPAM, THREAD,
                     ZOMBIE)
@@ -133,6 +134,7 @@ class World:
         self.shots = Shots()
         self.parts = Particles()
         self.bolts, self.rings, self.wells, self.decoys = [], [], [], []
+        self.swings, self.quakes, self.fields = [], [], []     # the OVERCLOCKER's
         self.beams = []                 # TRACE segments this frame
         self.hazards = []
         self.arcs = []                  # ARCING lightning: [x0, y0, x1, y1, ttl]
@@ -355,14 +357,17 @@ class World:
             p.buffs[k] -= dt
             if p.buffs[k] <= 0:
                 del p.buffs[k]
-        p.power = min(100.0, p.power + p.st["watts"] * fast * dt)
+        if p.cls == OC:
+            skills_oc.cool(self, dt)
+        else:
+            p.power = min(100.0, p.power + p.st["watts"] * fast * dt)
         regen = 0.005 + (0.02 if "ecc" in p.buffs else 0.0)
         p.hp = min(p.life_max, p.hp + p.life_max * regen * dt)
         p.inv = max(0.0, p.inv - dt)
         p.hurt = max(0.0, p.hurt - dt)
         mx, my = act.get("move", (0.0, 0.0))
         m = math.hypot(mx, my)
-        if p.charge > 0:                     # planted while the supernova charges
+        if p.charge > 0 or p.dash > 0:       # planted while the supernova charges; BOOST moves itself
             m = 0
         p.walking = m > 0.15
         ox, oy = p.x, p.y
@@ -372,7 +377,9 @@ class World:
             p.anim += dt * 9
             if not (act.get("fire") or act.get("trace") or act.get("aim")):
                 p.fx, p.fy = mx / m, my / m
-        skills.use(self, act, dt)
+        if p.dash > 0:
+            skills_oc.dash_step(self, dt)
+        (skills_oc if p.cls == OC else skills).use(self, act, dt)
         p.vx, p.vy = (p.x - ox) / dt, (p.y - oy) / dt
         sx = p.fx - p.fy
         if abs(sx) > 0.05:
@@ -392,7 +399,7 @@ class World:
         if (p.inv > 0 and kind != "pressure") or self.god or p.dead > 0:
             return
         dr = items.damage_reduction(p.st, self.mlvl)
-        amt = dmg * (1 - dr) * (0.75 if "ecc" in p.buffs else 1.0)
+        amt = dmg * (1 - dr) * (0.75 if "ecc" in p.buffs else 1.0) * p.st["taken"]
         p.hp -= amt
         if flinch:
             p.hurt = 0.2
@@ -408,6 +415,7 @@ class World:
         p.dead = 0.001
         p.channel = False
         p.charge = 0
+        p.dash = 0.0
         self.beams = []
         self.died += 1
         self.parts.burst(p.x, p.y, 10, 120, 5.0, (1.3, 0.3, 0.25), 1.2, up=80, rnd=self.nrnd)
@@ -519,6 +527,11 @@ class World:
         amt = self.nrnd.uniform(lo, hi, k) * coef * p.mult(skills.NAMES[skill])
         if "turbo" in p.buffs:
             amt *= 1.5
+        oc = p.cls == OC
+        if oc:
+            amt *= 1 + skills_oc.HEAT_DAMAGE * p.power
+            if p.variant["super"] == 2:              # THERMAL SHOCK: frosted enemies take double
+                amt[h.cold[idx] > 0] *= 2.0
         crit = self.nrnd.random_sample(k) < min(st["crit"], 75) / 100
         amt[crit] *= 1 + st["critdmg"] / 100
         amt[h.rank[idx] > 0] *= 1 + st["elite"] / 100
@@ -543,7 +556,11 @@ class World:
         proc = skills.PROC[skill]
         if st["ecc"]:
             p.hp = min(p.life_max, p.hp + st["ecc"] * proc * min(k, 5))
-        if skill == skills.PHOTON:
+        if oc:
+            p.heat_t = 0.0
+            if skill == skills.SUPER:
+                skills_oc.frozen(self, idx)
+        elif skill == skills.PHOTON:
             p.power = min(100.0, p.power + 2.0 * min(k, 3))
         nc = int(crit.sum())
         if nc and "golden" in p.legends:
@@ -610,7 +627,7 @@ class World:
     def drop_item(self, x, y, rarity=None, bonus=1.0, slot=None, legend=None, floor=items.STOCK):
         if rarity is None:
             rarity = items.roll_rarity(self.rnd, bonus * RING_LOOT[self.ring], floor)
-        it = items.generate(self.rnd, self.mlvl, rarity, slot, legend)
+        it = items.generate(self.rnd, self.mlvl, rarity, slot, legend, cls=self.hero.cls)
         self.drops.append(Drop(x, y, "item", item=it, rnd=self.rnd))
         if it.rarity == items.GOLDEN:
             self.events.append(("golden", 0))
@@ -627,6 +644,7 @@ class World:
             return
         xpk = 6 * (1 + 0.15 * (self.mlvl - 1)) * RING_XP[self.ring]
         news = []
+        chains = skills_oc.CHAINS_PER_FRAME if p.cls == OC and p.variant["nova"] == 3 else 0
         for i in np.nonzero(dead)[0]:
             k = int(h.kind[i])
             rank = int(h.rank[i])
@@ -671,6 +689,9 @@ class World:
                 p.power = min(100.0, p.power + 3)
             if int(h.last[i]) == skills.TRACE and "thermal" in p.legends:
                 self.blast(x, y, 1.5, 2.0, skills.OTHER, (1.5, 0.6, 0.2))
+            if chains and int(h.last[i]) == skills.NOVA:           # CHAIN REACTION
+                chains -= 1
+                self.blast(x, y, 1.7, 1.4, skills.NOVA, skills_oc.FIRE)
             if big:
                 self.shake = max(self.shake, 3.0)
                 self.events.append(("bigkill", 0))
@@ -772,7 +793,7 @@ class World:
 
     def _pick_up(self, it):
         p = self.hero
-        sc = items.score(p.level, p.gear, it)
+        sc = p.score(it)
         if it.rarity == items.STOCK and sc <= 0.01:      # plain junk goes straight to bytes
             v = it.value()
             p.bytes += v
@@ -805,6 +826,7 @@ class World:
         skills.update_rings(self, dt)
         skills.update_wells(self, dt)
         skills.update_decoys(self, dt)
+        skills_oc.update(self, dt)
         self.update_hazards(dt)
         self.deaths()
         self.update_drops(dt)

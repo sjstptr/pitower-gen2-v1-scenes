@@ -30,6 +30,7 @@ class Horde:
         self.hp, self.hpmax, self.flash, self.cool, self.phase = f(), f(), f(), f(), f()
         self.stun, self.burn, self.burn_t, self.dmg, self.spd, self.rad = f(), f(), f(), f(), f(), f()
         self.ta, self.tb, self.tc, self.shield = f(), f(), f(), f()
+        self.cold = f()                            # seconds left frosted by LN2
         self.kind = np.zeros(n, np.int8)
         self.rank = np.zeros(n, np.int8)
         self.power = np.zeros(n, np.int8)
@@ -39,7 +40,7 @@ class Horde:
         self.awake = np.zeros(n, bool)
         self._arrays = [self.pos, self.vel, self.hp, self.hpmax, self.flash, self.cool, self.phase, self.stun,
                         self.burn, self.burn_t, self.dmg, self.spd, self.rad, self.ta, self.tb, self.tc, self.shield,
-                        self.kind, self.rank, self.power, self.last, self.pack, self.uid, self.awake]
+                        self.cold, self.kind, self.rank, self.power, self.last, self.pack, self.uid, self.awake]
 
     def add(self, x, y, kind, hp, dmg, rnd, rank=NORMAL, power=0, pack=0, awake=False, rad=None):
         if self.n >= self.CAP:
@@ -56,7 +57,7 @@ class Horde:
         self.awake[i] = awake
         self.rad[i] = KRAD[kind] if rad is None else rad
         self.spd[i] = 1.35 if power & OVERCLOCKED else 1.0
-        self.flash[i] = self.stun[i] = self.burn[i] = self.burn_t[i] = 0
+        self.flash[i] = self.stun[i] = self.burn[i] = self.burn_t[i] = self.cold[i] = 0
         self.cool[i] = 0.6
         self.phase[i] = rnd.random() * 4
         self.ta[i] = rnd.uniform(0.5, 2.0)
