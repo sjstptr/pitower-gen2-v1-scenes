@@ -151,9 +151,8 @@ A round takes four to seven minutes; a full run is around twenty-five.
 
 After `sudo ./install.sh` CACHE PRIZES is in the scene cycle after THIRD DIMENSION.
 
-- Pick **PLAY CACHE PRIZES** on any other game's title menu, or run `screen-style cacheprizes`.
-  Its own title menu lists the other OVERCLOCK games, and **EXIT GAME** goes back
-  to the scene you were on before the games.
+- Pick it in the launcher (**Select** on a pad, or **LAUNCHER** on any game's title menu), or run
+  `screen-style cacheprizes`. **EXIT GAME** goes back to the scene you were on before the games.
 - **Start** on a gamepad opens whichever OVERCLOCK game you played last.
 - Two pads for two players: both can be plugged in or paired at once.
 - It runs at 30 frames a second on the case screen; the game itself updates 60 times a second.

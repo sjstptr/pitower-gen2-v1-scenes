@@ -36,6 +36,11 @@ GAME_LABELS = {"overclock": "OVERCLOCK", "overclock3d": "THIRD DIMENSION", "cach
                "rootaccess": "ROOT ACCESS"}
 
 
+def switch_label(name):
+    """The title menu line for a scene the game can hand over to: the case's launcher, or another game."""
+    return "LAUNCHER" if name == "launcher" else "PLAY " + GAME_LABELS.get(name, name.upper())
+
+
 class Run:
     """One game: both players' seats, the round, the keys. Survives from round to round."""
 
@@ -336,7 +341,7 @@ class Game:
             items.append("PRACTICE  ROUND %d" % (self.practice_round + 1))
         items += ["OPTIONS", "HIGH SCORES", "HOW TO PLAY"]
         for name in self.switch_to:
-            items.append("PLAY " + GAME_LABELS.get(name, name.upper()))
+            items.append(switch_label(name))
         items.append("QUIT" if self.platform == "pc" else "EXIT GAME")
         return items
 
@@ -381,11 +386,8 @@ class Game:
             self.set_mode("scores")
         elif item == "HOW TO PLAY":
             self.set_mode("howto")
-        elif item.startswith("PLAY "):
-            label = item[5:]
-            for name in self.switch_to:
-                if GAME_LABELS.get(name, name.upper()) == label:
-                    self.switch_requested = name
+        elif any(switch_label(name) == item for name in self.switch_to):
+            self.switch_requested = next(name for name in self.switch_to if switch_label(name) == item)
         elif self.platform == "pc":
             self.quit_requested = True
         else:

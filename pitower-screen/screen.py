@@ -12,15 +12,18 @@ Scenes, in `screen-style next` order:
              gamepad jumps into it from any other scene, and EXIT GAME on its title menu goes back
   overclock3d  OVERCLOCK: THIRD DIMENSION, the tunnel-flying sequel for twin-stick pads
   cacheprizes  OVERCLOCK: CACHE PRIZES, a twin-stick arena shooter on a game show, for one or two
-             pads. Each game's title menu can swap to the others; Start on a pad opens whichever
-             was played last
+             pads. Start on a pad opens whichever game was played last
+  rootaccess OVERCLOCK: ROOT ACCESS, an isometric action RPG
+  launcher   every game and scene as a card, picked with a gamepad: Select on a pad opens it from any
+             scene, and so does LAUNCHER on each game's title menu. It isn't a stop for next and prev
 
 A scene is a class with
   period     seconds between screen frames
   frame(t)   a 240x320 big-endian RGB565 array; t is seconds on a steady clock
   leds(t)    optional: a (35, 3) array of 0..1 levels for the case LEDs, scaled to Elecrow's
              brightness cap. Scenes without it get Elecrow's stock LED cycle.
-To add one, write its module and list it in _styles(); `screen-style` picks up the new list.
+To add one, write its module and list it in _styles(); `screen-style` picks up the new list. catalog.py
+has the title, blurb and colour the launchers show for it, and thumbs/ its picture.
 
 Pick a scene with `screen-style` (it writes /var/lib/pitower-screen/style); this program
 notices the change within half a second.
@@ -196,6 +199,11 @@ def _styles():
         styles["rootaccess"] = RootAccess
     except Exception:
         log.exception("ROOT ACCESS unavailable")
+    try:
+        from launcher_scene import Launcher        # needs pygame and OVERCLOCK's font and pad code
+        styles["launcher"] = Launcher
+    except Exception:
+        log.exception("the launcher is unavailable")
     return styles
 
 
@@ -239,7 +247,7 @@ def publish_styles():
 
 PREVIEW_SHOTS = {"info": (0,), "christmas": (0.5, 2.0), "matrix": (7.5,), "aurora": (2, 8, 16),
                  "swirl": (0, 3, 10, 20), "overclock": (1, 6), "overclock3d": (1, 6),
-                 "cacheprizes": (1, 6)}
+                 "cacheprizes": (1, 6), "rootaccess": (1, 6), "launcher": (0.5, 3)}
 PREVIEW_LED_SECONDS = 12
 
 
@@ -287,13 +295,14 @@ def preview(outdir, names):
 
 
 class PadWatcher(threading.Thread):
-    """Start on any gamepad launches an OVERCLOCK game (the one played last), whatever scene is showing.
+    """Start on any gamepad launches an OVERCLOCK game (the one played last), and Select opens the
+    launcher, from whatever plain scene is showing. (While a game or the launcher is up, the pad is theirs.)
 
     Reads the kernel's input events for every device that also has a joystick (jsN) node. It
     doesn't grab them, so the game still sees the same presses once it's running."""
 
     EVENT = struct.Struct("llHHi")          # struct input_event on 64-bit Linux
-    EV_KEY, BTN_START = 0x01, 0x13B
+    EV_KEY, BTN_SELECT, BTN_START = 0x01, 0x13A, 0x13B
     GAMES = ("overclock", "overclock3d", "cacheprizes", "rootaccess")
 
     @property
@@ -331,17 +340,20 @@ class PadWatcher(threading.Thread):
         for path in pads - set(self.files):
             try:
                 self.files[path] = open(path, "rb", buffering=0)
-                log.info("gamepad on %s: Start launches %s", path, self.GAME)
+                log.info("gamepad on %s: Start launches %s%s", path, self.GAME,
+                         ", Select opens the launcher" if "launcher" in STYLES else "")
             except OSError as e:
                 log.warning("can't read gamepad %s: %s", path, e)
 
-    def _pressed_start(self, f):
+    def _pressed(self, f):
+        """The buttons pressed down in what's waiting to be read."""
         data = f.read(self.EVENT.size * 64)
+        down = set()
         for i in range(0, len(data) - self.EVENT.size + 1, self.EVENT.size):
             _, _, etype, code, value = self.EVENT.unpack_from(data, i)
-            if etype == self.EV_KEY and code == self.BTN_START and value == 1:
-                return True
-        return False
+            if etype == self.EV_KEY and value == 1:
+                down.add(code)
+        return down
 
     def run(self):
         next_scan = 0.0
@@ -359,17 +371,22 @@ class PadWatcher(threading.Thread):
                 continue
             for f in ready:
                 try:
-                    start = self._pressed_start(f)
+                    down = self._pressed(f)
                 except OSError:               # unplugged
                     next_scan = 0.0
                     continue
-                game = self.GAME
-                playing = getattr(STYLES.get(read_style()), "is_game", False)   # a game is already up
-                if start and not playing and game in STYLES:
+                if self.BTN_START in down:
+                    want = self.GAME
+                elif self.BTN_SELECT in down:
+                    want = "launcher"
+                else:
+                    continue
+                playing = getattr(STYLES.get(read_style()), "is_game", False)   # a game (or the launcher) is up
+                if not playing and want in STYLES:
                     try:
-                        write_style(game)
+                        write_style(want)
                     except OSError as e:
-                        log.warning("couldn't switch to %s: %s", game, e)
+                        log.warning("couldn't switch to %s: %s", want, e)
 
 
 def retire(view):
@@ -382,10 +399,11 @@ def retire(view):
             log.exception("closing a scene failed")
 
 
-def make_scene(name, previous, scr=None):
+def make_scene(name, previous, scr=None, current=None):
     """A new scene object, or None if it won't start. Scenes that offer a way out (OVERCLOCK's
     EXIT GAME) are told which scene to go back to; swapping from one game to the other keeps the
-    scene from before the first game."""
+    scene from before the first game. The launcher also hears what it was opened over (current),
+    which its Back returns to."""
     try:
         view = STYLES[name]()
     except Exception:
@@ -393,6 +411,8 @@ def make_scene(name, previous, scr=None):
         return None
     if hasattr(view, "previous") and previous:
         view.previous = previous
+    if hasattr(view, "opened_from"):
+        view.opened_from = current
     if hasattr(view, "screen"):        # scenes that report the screen link's timing
         view.screen = scr
     return view
@@ -415,7 +435,7 @@ def main():
         log.exception("case LEDs unavailable; running the screen only")
         leds = None
     publish_styles()
-    if any(g in STYLES for g in PadWatcher.GAMES):
+    if any(g in STYLES for g in PadWatcher.GAMES + ("launcher",)):
         PadWatcher().start()
 
     start = time.monotonic()
@@ -437,7 +457,7 @@ def main():
                 if new != style:
                     retire(view)                     # before the new scene starts: they may share the sound device
                     back = getattr(view, "previous", None) if getattr(view, "is_game", False) else style
-                    fresh = make_scene(new, back, scr)
+                    fresh = make_scene(new, back, scr, style)
                     if fresh is None:
                         new, fresh = "info", Info()
                     style, view, scene_leds = new, fresh, True

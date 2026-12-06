@@ -229,9 +229,8 @@ demo plays itself.
 
 After `sudo ./install.sh` ROOT ACCESS is in the scene cycle after CACHE PRIZES.
 
-- Pick **PLAY ROOT ACCESS** on any other OVERCLOCK game's title menu, or run `screen-style rootaccess`.
-  Its own title menu lists the other games, and **EXIT GAME** goes back to the scene you were on
-  before the games.
+- Pick it in the launcher (**Select** on a pad, or **LAUNCHER** on any game's title menu), or run
+  `screen-style rootaccess`. **EXIT GAME** goes back to the scene you were on before the games.
 - **Start** on a gamepad opens whichever OVERCLOCK game you played last.
 - 30 frames a second on a Raspberry Pi 5. The game uses about 9 ms of each 33 ms frame for its
   simulation, lighting, glow and particles, with a hundred or more monsters awake.

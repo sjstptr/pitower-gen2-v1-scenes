@@ -11,8 +11,9 @@ shooter; its sequel **OVERCLOCK: THIRD DIMENSION**, a neon wireframe tunnel shoo
 </p>
 
 Every scene drives the screen and the 35 case LEDs together, so the lights match what's on the
-screen. Elecrow's own stats panel stays available as the **info** scene, and nothing of Elecrow's is
-changed: `sudo ./uninstall.sh` puts the case back exactly as it was.
+screen. A launcher picks what's showing: on the case itself with a gamepad, or from a window on the
+Pi's desktop or your PC. Elecrow's own stats panel stays available as the **info** scene, and nothing
+of Elecrow's is changed: `sudo ./uninstall.sh` puts the case back exactly as it was.
 
 ## The scenes
 
@@ -23,6 +24,8 @@ changed: `sudo ./uninstall.sh` puts the case back exactly as it was.
 
 - **info**: Elecrow's stock stats panel and LED animations, unchanged.
 - **overclock**, **overclock3d**, **cacheprizes** and **rootaccess**: the games (below).
+- **launcher**: all of the above as cards to pick from with a gamepad (see [Picking what's on the
+  screen](#picking-whats-on-the-screen)).
 
 ## OVERCLOCK
 
@@ -34,8 +37,8 @@ blue, overclock races orange, and during a boss fight the strip becomes the boss
 
 ![Twelve moments from one run of OVERCLOCK](docs/images/overclock-showcase.png)
 
-- Plug a gamepad into the Pi and press **Start** from any scene to play. **EXIT GAME** on the title
-  menu goes back to the scene you were on.
+- Plug a gamepad into the Pi and press **Start** from any scene to play, or **Select** to open the
+  launcher. **EXIT GAME** on the title menu goes back to the scene you were on.
 - Xbox-style and PlayStation-style pads work as labelled; anything else can be remapped in the options.
 - Sound plays through whatever the Pi's desktop uses, Bluetooth speakers included.
 - Runs at a steady 30 frames a second on a Raspberry Pi 5, using about an eighth of one core.
@@ -59,8 +62,8 @@ tunnel's rings stream along the strip and every barrel roll sweeps across it.
 
 ![Eight moments from THIRD DIMENSION's five stages](docs/images/overclock3d-showcase.png)
 
-- Pick **PLAY THIRD DIMENSION** on OVERCLOCK's title menu, or `screen-style overclock3d`. Each game's
-  menu can swap to the other, and Start on a pad opens whichever you played last.
+- Pick it in the [launcher](#picking-whats-on-the-screen), or `screen-style overclock3d`. Start on a pad
+  opens whichever game you played last.
 - 30 frames a second on a Raspberry Pi 5 too, with everything drawn as projected vector lines.
 - On a PC it draws its lines at the window's resolution: `python pc/play_overclock3d.pyw`.
 
@@ -83,7 +86,7 @@ bulbs chase round the strip, prizes burst gold, and a bomb flashes the colour ba
 
 ![Eight moments from CACHE PRIZES](docs/images/cacheprizes-showcase.png)
 
-- Pick **PLAY CACHE PRIZES** on any other game's title menu, or `screen-style cacheprizes`.
+- Pick it in the [launcher](#picking-whats-on-the-screen), or `screen-style cacheprizes`.
 - 30 frames a second on a Raspberry Pi 5, with up to 60 enemies on the floor.
 - On a PC the mouse can aim too, and one pad plus the keyboard makes two players:
   `python pc/play_cacheprizes.pyw`.
@@ -108,7 +111,7 @@ and four rings of difficulty to go deeper into. On the case LEDs, the strip is y
 
 ![Eight moments from ROOT ACCESS](docs/images/rootaccess-showcase.png)
 
-- Pick **PLAY ROOT ACCESS** on any other game's title menu, or `screen-style rootaccess`.
+- Pick it in the [launcher](#picking-whats-on-the-screen), or `screen-style rootaccess`.
 - 30 frames a second on a Raspberry Pi 5, with per-tile dynamic lighting, fog of war, bloom,
   thousands of particles and a hundred or more monsters awake.
 - Version 0.3: two classes and one area so far. Each class's hero is saved between sessions.
@@ -138,7 +141,7 @@ sudo ./install.sh
 ```
 
 The front screen switches over within a few seconds, still showing Elecrow's **info** panel. Pick a
-scene with `screen-style`.
+scene with the launcher or `screen-style`: see [Picking what's on the screen](#picking-whats-on-the-screen).
 
 To update later: `git pull` in the same folder, then `sudo ./install.sh` again. Your scene choice,
 scores and settings are kept.
@@ -149,6 +152,7 @@ scores and settings are kept.
   python3-pygame iw fonts-dejavu-core fonts-quicksand fonts-droid-fallback fonts-urw-base35`
   (Elecrow's image already has most of them).
 - Copies the scenes to `/opt/pitower-screen` and the `screen-style` command to `/usr/local/bin`.
+- Adds **PiTower Launcher** to the desktop's menu (`/usr/share/applications/pitower-launcher.desktop`).
 - Keeps the current scene, the games' scores and their settings in `/var/lib/pitower-screen`, owned by
   the desktop user so `screen-style` works without sudo.
 - Adds a systemd override, `/etc/systemd/system/lcd_script.service.d/pitower-scenes.conf`, so Elecrow's
@@ -157,17 +161,53 @@ scores and settings are kept.
   without LED effects of their own (like **info**) run Elecrow's stock LED animations instead.
 - Adds a settings file, `/etc/default/pitower-screen`.
 
-## Switching scenes
+## Picking what's on the screen
+
+![The case launcher: AURORA on the screen, then THIRD DIMENSION and CACHE PRIZES picked with the pad](docs/images/launcher-case.png)
+
+**On the case.** Press **Select** on a gamepad (Back on Xbox-style pads) from any scene to open the
+launcher: every game and scene as a card. Left and right go through them, up and down jump between the
+games and the scenes, **Cross** or **Start** puts the card on the screen, and **Circle** or **Select**
+goes back. Rest on a scene's card for a moment and it comes alive, LEDs and all. Each game's title
+menu has a **LAUNCHER** line too, and **Start** from any scene still jumps straight into the game you
+played last.
+
+![PiTower Launcher on a PC, with AURORA on the case](docs/images/launcher-desktop.png)
+
+**From a desktop.** **PiTower Launcher** shows the same cards in a window: click one and the case
+switches to it. On the Pi it's in the desktop's menu under Accessories (or run
+`python3 /opt/pitower-screen/pitower_launcher.py`). On another computer, run `python pc/launcher.pyw`
+from this folder, with pygame installed as in [Playing on a PC](#playing-on-a-pc). There it switches the
+case over SSH, and each game's card gets a **THIS PC** button that plays the game in a window on that
+computer. It needs an SSH key the Pi accepts: see [The launcher over SSH](#the-launcher-over-ssh).
+
+**From a terminal.**
 
 ```
 screen-style              # which scene is showing
 screen-style next         # the next one (screen-style prev goes back)
 screen-style aurora       # a particular one
 screen-style list         # all of them
+screen-style launcher     # open the launcher on the case
 ```
 
-The screen changes within half a second and the choice survives reboots. Pressing **Start** on a
-gamepad jumps to the OVERCLOCK game you played last, from any scene.
+The screen changes within half a second and the choice survives reboots.
+
+### The launcher over SSH
+
+The computer running the launcher has to reach the Pi with an SSH key rather than a password. If it
+hasn't got one, make one (press Enter at each question) and copy it to the Pi. On Windows, in
+PowerShell, with your Pi's user and name in place of `pi@raspberrypi.local`:
+
+```
+ssh-keygen -t ed25519
+type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh pi@raspberrypi.local "mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys"
+```
+
+On macOS or Linux: `ssh-keygen -t ed25519`, then `ssh-copy-id pi@raspberrypi.local`. Once
+`ssh pi@raspberrypi.local screen-style` prints the scene that's showing without asking for a password,
+click **CHANGE** at the launcher's top right and type the same `pi@raspberrypi.local`. It's kept in
+`pc/save/launcher.json`.
 
 ## Settings
 
@@ -187,11 +227,16 @@ python pc/play_overclock.pyw
 ```
 
 For THIRD DIMENSION, run `python pc/play_overclock3d.pyw` instead, for CACHE PRIZES
-`python pc/play_cacheprizes.pyw`, and for ROOT ACCESS `python pc/play_rootaccess.pyw`. A virtual
-environment keeps it
-tidy; [docs/OVERCLOCK.md](docs/OVERCLOCK.md#on-a-pc) has the full steps. F11 goes fullscreen, F12
-saves a screenshot and M mutes the music. The strip on the right of the window shows what the case
-LEDs would be doing. Tested on Windows 11.
+`python pc/play_cacheprizes.pyw`, and for ROOT ACCESS `python pc/play_rootaccess.pyw`. Or run
+`python pc/launcher.pyw` and pick from the cards: **THIS PC** plays a game here, and the rest puts
+things on the case (see [Picking what's on the screen](#picking-whats-on-the-screen)). A virtual
+environment keeps it tidy; [docs/OVERCLOCK.md](docs/OVERCLOCK.md#on-a-pc) has the full steps. F11 goes
+fullscreen, F12 saves a screenshot and M mutes the music. The strip on the right of the window shows
+what the case LEDs would be doing. Tested on Windows 11.
+
+On Windows, a Desktop shortcut whose target is the virtual environment's `pythonw.exe` followed by the
+path to `pc\launcher.pyw` (or one of the games) starts it without a console window; `pc\launcher.ico`
+and the games' `.ico` files are there for the shortcut's icon.
 
 ## Uninstall
 
@@ -202,7 +247,8 @@ sudo ./uninstall.sh
 ```
 
 This removes the override, turns Elecrow's `rgb_control` service back on (if it was on before) and
-restarts the stock panel. It also removes `/opt/pitower-screen` and `screen-style`. The games'
+restarts the stock panel. It also removes `/opt/pitower-screen`, `screen-style` and the launcher's
+menu entry. The games'
 scores and the settings file are kept; `sudo ./uninstall.sh --purge` removes those too. The packages
 the installer added are left installed, because other software may use them.
 
@@ -246,6 +292,10 @@ Add it to `_styles()` in `pitower-screen/screen.py`:
     styles = {"info": Info, ..., "swirl": Swirl, "breathe": Breathe}
 ```
 
+It shows up in the launchers as a plain card with its name. For a proper one, add a line for it to
+`ENTRIES` in `pitower-screen/catalog.py` (a title, a one-line description and a colour) and save a
+240x320 picture of it as `pitower-screen/thumbs/breathe.png`.
+
 Then try it without touching the case: `python3 pitower-screen/screen.py --preview ~/preview breathe`
 writes sample frames and a timeline of the LEDs to `~/preview` as PNGs. When it looks right, run
 `sudo ./install.sh` and `screen-style breathe`.
@@ -258,9 +308,11 @@ A scene that crashes falls back to **info** rather than taking the screen down;
 
 - **The screen still shows the stock panel or goes blank:** `systemctl status lcd_script` and
   `journalctl -u lcd_script -n 50` say what happened. `sudo ./uninstall.sh` always gets you back to stock.
-- **Start doesn't launch OVERCLOCK:** the shortcut listens for a gamepad's standard Start button.
-  Pick the game with `screen-style overclock` instead, then set up the pad's buttons in
-  **OPTIONS > CONTROLLER SET UP**.
+- **Start or Select does nothing:** those shortcuts listen for a gamepad's standard Start and Select
+  buttons. Pick the game with `screen-style overclock` instead, then set up the pad's buttons in
+  **OPTIONS > CONTROLLER SET UP** (the launcher on the case uses that set-up too).
+- **The desktop launcher says NOT CONNECTED:** the line at the bottom of its window says why. It's
+  usually the SSH key or the Pi's name: see [The launcher over SSH](#the-launcher-over-ssh).
 - **No sound:** check that a video plays with sound on the Pi's desktop. OVERCLOCK plays through the
   desktop user's sound server, so it's silent if nobody is logged in to the desktop.
 - **Speckles or wrong colours on the screen:** see [Settings](#settings).

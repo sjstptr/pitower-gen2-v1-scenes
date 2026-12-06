@@ -29,6 +29,11 @@ GAME_LABELS = {"overclock": "OVERCLOCK", "overclock3d": "THIRD DIMENSION", "cach
                "rootaccess": "ROOT ACCESS"}
 
 
+def switch_label(name):
+    """The title menu line for a scene the game can hand over to: the case's launcher, or another game."""
+    return "LAUNCHER" if name == "launcher" else "PLAY " + GAME_LABELS.get(name, name.upper())
+
+
 class Game:
     def __init__(self, platform="pc", seed=None, audio=True, save_path=None, autoplay=False, god=False,
                  start_mode="title", cls=None):
@@ -314,7 +319,7 @@ class Game:
                 out.append(("ring", "RING  < %d >  %s" % (self.title_ring, RING_NAMES[self.title_ring])))
         out.append(("new", "NEW " + INFO[self.title_cls]["name"]))
         for name in self.switch_to:
-            out.append(("play:" + name, "PLAY " + GAME_LABELS.get(name, name.upper())))
+            out.append(("play:" + name, switch_label(name)))
         out.append(("exit", "QUIT" if self.platform == "pc" else "EXIT GAME"))
         return out
 

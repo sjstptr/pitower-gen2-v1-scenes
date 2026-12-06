@@ -5,7 +5,8 @@
 #
 # What it does:
 #   - adds any missing Debian packages the scenes need (numpy, Pillow, psutil, pygame, iw, fonts)
-#   - copies the scenes to /opt/pitower-screen and the screen-style command to /usr/local/bin
+#   - copies the scenes to /opt/pitower-screen and the screen-style command to /usr/local/bin, and
+#     adds PiTower Launcher to the desktop's menu (Accessories)
 #   - adds a systemd override so Elecrow's lcd_script.service runs the scenes instead of the
 #     stock panel (which stays available as the "info" scene)
 #   - turns off Elecrow's rgb_control.service, because the scenes drive the case LEDs themselves
@@ -68,6 +69,7 @@ find "$DEST" -type d -exec chmod 755 {} +
 find "$DEST" -type f -exec chmod 644 {} +
 chmod 755 "$DEST/screen.py"
 install -m 755 "$SRC/system/screen-style" /usr/local/bin/screen-style
+install -m 644 "$SRC/system/pitower-launcher.desktop" /usr/share/applications/pitower-launcher.desktop
 
 install -d -m 755 "$STATE"
 chown "$OWNER:$OWNER" "$STATE"
@@ -110,12 +112,8 @@ fi
 say "Installed. The front screen is showing: $(tr -d '[:space:]' < "$STATE/style")"
 echo "    Scenes: $(tr '\n' ' ' < "$STATE/styles" 2>/dev/null)"
 echo "    Switch:  screen-style next    (or: screen-style matrix, screen-style list)"
+grep -qx launcher "$STATE/styles" 2>/dev/null \
+  && echo "    Pick from a menu: Select on a gamepad, or PiTower Launcher in the desktop menu (Accessories)"
 grep -qx overclock "$STATE/styles" 2>/dev/null \
-  && echo "    Play OVERCLOCK: press Start on a gamepad plugged into the Pi, from any scene"
-grep -qx overclock3d "$STATE/styles" 2>/dev/null \
-  && echo "    THIRD DIMENSION: pick it on any game's title menu, or: screen-style overclock3d"
-grep -qx cacheprizes "$STATE/styles" 2>/dev/null \
-  && echo "    CACHE PRIZES (1-2 players): pick it on any game's title menu, or: screen-style cacheprizes"
-grep -qx rootaccess "$STATE/styles" 2>/dev/null \
-  && echo "    ROOT ACCESS (action RPG): pick it on any game's title menu, or: screen-style rootaccess"
+  && echo "    Play: Start on a gamepad plugged into the Pi opens the last game played, from any scene"
 echo "    Settings: $SETTINGS    Remove: sudo ./uninstall.sh"

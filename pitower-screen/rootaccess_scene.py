@@ -1,13 +1,12 @@
-"""OVERCLOCK: ROOT ACCESS as a screen.py scene: `screen-style rootaccess`, or PLAY ROOT ACCESS on any
-other OVERCLOCK game's title menu, or Start on a pad once it was the last game played.
+"""OVERCLOCK: ROOT ACCESS as a screen.py scene: `screen-style rootaccess`, or its card in the launcher, or
+Start on a pad once it was the last game played.
 
 The title screen plays a demo until a pad is touched. Sound goes through the desktop's sound server
 like the other OVERCLOCK games (overclock_scene.py). The hero is saved in
 /var/lib/pitower-screen/rootaccess.json. EXIT GAME on the title menu (or SAVE AND QUIT, then EXIT GAME)
-goes back to the scene that was showing before; PLAY <game> swaps to another OVERCLOCK game. Every 30 s
+goes back to the scene that was showing before; LAUNCHER opens the case launcher. Every 30 s
 it logs how long each part of a frame took (journalctl -u lcd_script), with the screen link's own timing.
 """
-import importlib.util
 import logging
 import os
 import threading
@@ -29,7 +28,7 @@ class RootAccess:
     screen = None                # screen.py hands over the screen link, for its timing
 
     def __init__(self, previous="info"):
-        from overclock_scene import GAMES, LAST_GAME, _sound_server
+        from overclock_scene import LAST_GAME, _sound_server, menu_switches
         os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
         server = _sound_server()
         os.environ["SDL_AUDIODRIVER"] = "pulseaudio" if server else "dummy"
@@ -48,7 +47,7 @@ class RootAccess:
         self.pg = pygame
         self.previous = previous
         self.game = Game("pi", audio=bool(server), save_path=os.path.join(STATE_DIR, "rootaccess.json"))
-        self.game.switch_to = [g for g in GAMES if g != "rootaccess" and importlib.util.find_spec(g) is not None]
+        self.game.switch_to = menu_switches("rootaccess")
         try:                                     # Start on a pad brings this game back next time
             with open(LAST_GAME, "w") as f:
                 f.write("rootaccess\n")

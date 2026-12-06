@@ -3,8 +3,9 @@
 Needs pygame on the Pi (python3-pygame, which Pi OS ships) and a USB or Bluetooth gamepad.
 High scores and settings are kept in /var/lib/pitower-screen/overclock.json. EXIT GAME on the
 title menu goes back to the scene that was showing before (screen.py sets `previous`), and the
-title menu can swap to the other OVERCLOCK games (overclock3d_scene.py, THIRD DIMENSION,
-cacheprizes_scene.py, CACHE PRIZES, and rootaccess_scene.py, ROOT ACCESS).
+title menu's LAUNCHER line opens the case launcher (launcher_scene.py), to pick another game or scene.
+Without the launcher, the menu offers the other OVERCLOCK games instead (overclock3d_scene.py, THIRD
+DIMENSION, cacheprizes_scene.py, CACHE PRIZES, and rootaccess_scene.py, ROOT ACCESS).
 
 Sound: the case has no speaker, so the game plays through the desktop's sound server (PipeWire),
 i.e. whatever speaker the Pi is using, Bluetooth included. Without a desktop session it's silent.
@@ -39,6 +40,13 @@ def _sound_server():
         return None
     path = "/run/user/%d/pulse/native" % uid
     return "unix:" + path if uid and os.path.exists(path) else None
+
+
+def menu_switches(name):
+    """What a game's title menu can hand over to: the launcher, or failing that the other games."""
+    if importlib.util.find_spec("launcher_scene") is not None:
+        return ["launcher"]
+    return [g for g in GAMES if g != name and importlib.util.find_spec(g) is not None]
 
 
 def last_game():
@@ -76,8 +84,7 @@ class Overclock:
         self.save_path = os.path.join(STATE_DIR, self.NAME + ".json")
         self.snap = os.path.join(STATE_DIR, self.NAME + "-snap")   # touch it: the next frame is saved as -snap.png
         self.game = self.make_game(bool(server))
-        # the title menu offers the other OVERCLOCK games that are installed
-        self.game.switch_to = [g for g in GAMES if g != self.NAME and importlib.util.find_spec(g) is not None]
+        self.game.switch_to = menu_switches(self.NAME)          # LAUNCHER on the title menu
         audio = self.game.audio
         log.info("%s: sound %s", self.NAME, "through " + server if audio.enabled else "off")
         if audio.enabled:

@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.5.0 (2026-12-05)
+
+- **The launcher**: every game and scene as a card on the case screen, picked with a gamepad.
+  **Select** opens it from any scene; left and right go through the cards, up and down jump between
+  the games and the scenes, Cross or Start puts one on the screen, Circle or Select goes back. A
+  scene's card comes alive, LEDs too, when you rest on it, and after a minute untouched it goes back
+  by itself. `screen-style launcher` opens it as well.
+- **PiTower Launcher**, the same cards in a desktop window. On the Pi it's in the desktop's menu under
+  Accessories and switches the screen directly. On another computer (`pc/launcher.pyw`) it switches
+  the case over SSH, and **THIS PC** under a game plays it there in a window.
+- Each game's title menu has one **LAUNCHER** line instead of a PLAY line for every other game.
+- `screen-style next` and `prev` go round the scenes without stopping at the launcher.
+- `screen.py --preview` covers ROOT ACCESS and the launcher.
+
 ## 1.4.0 (2026-12-05)
 
 - **ROOT ACCESS 0.3: a second class, the OVERCLOCKER.** A melee brawler who runs on HEAT instead of

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=PiTower Launcher
+Comment=Pick what the PiTower's front screen shows
+Exec=python3 /opt/pitower-screen/pitower_launcher.py
+Icon=/opt/pitower-screen/launcher-icon.png
+Terminal=false
+Categories=Utility;

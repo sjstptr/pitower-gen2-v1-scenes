@@ -3,24 +3,30 @@
 # screen-style next|prev  move through the scenes
 # screen-style NAME       pick one (screen-style list shows the names)
 # screen-style list       list the scenes
+# screen-style launcher   open the launcher on the case screen (Select on a gamepad does too)
 set -euo pipefail
 DIR=/var/lib/pitower-screen
 FILE=$DIR/style
 STYLES=()
 # screen.py writes its scene list here when it starts.
 [[ -r $DIR/styles ]] && mapfile -t STYLES < <(grep -v '^[[:space:]]*$' "$DIR/styles")
-(( ${#STYLES[@]} )) || STYLES=(info christmas matrix aurora swirl overclock overclock3d cacheprizes)
+(( ${#STYLES[@]} )) || STYLES=(info christmas matrix aurora swirl overclock overclock3d cacheprizes rootaccess)
 
 cur=$(tr -d '[:space:]' < "$FILE" 2>/dev/null || true)
-pos=0
-for i in "${!STYLES[@]}"; do [[ ${STYLES[$i]} == "$cur" ]] && pos=$i; done
-cur=${STYLES[$pos]}
+[[ " ${STYLES[*]} " == *" $cur "* ]] || cur=${STYLES[0]}
+
+# next and prev go round the scenes; the launcher isn't one of the stops.
+CYCLE=()
+for s in "${STYLES[@]}"; do [[ $s == launcher ]] || CYCLE+=("$s"); done
+n=${#CYCLE[@]}
+pos=-1
+for i in "${!CYCLE[@]}"; do [[ ${CYCLE[$i]} == "$cur" ]] && pos=$i; done
 
 case "${1:-}" in
   "" | status) echo "$cur"; exit 0 ;;
   list) printf '%s\n' "${STYLES[@]}"; exit 0 ;;
-  next) new=${STYLES[$(( (pos + 1) % ${#STYLES[@]} ))]} ;;
-  prev) new=${STYLES[$(( (pos - 1 + ${#STYLES[@]}) % ${#STYLES[@]} ))]} ;;
+  next) new=${CYCLE[$(( (pos + 1) % n ))]} ;;                       # from the launcher: the first scene
+  prev) (( pos >= 0 )) || pos=0; new=${CYCLE[$(( (pos - 1 + n) % n ))]} ;;
   *)
     new=$1
     [[ " ${STYLES[*]} " == *" $new "* ]] || { echo "unknown style '$new' (try: ${STYLES[*]})" >&2; exit 1; }

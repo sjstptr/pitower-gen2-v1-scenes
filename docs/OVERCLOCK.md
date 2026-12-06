@@ -64,9 +64,9 @@ A loop takes about 8 to 9 minutes if you don't die.
 After `sudo ./install.sh` OVERCLOCK is the last scene in the cycle. With nobody playing, its title
 screen runs the demo.
 
-- Press **Start** on a gamepad plugged into the Pi to jump into the game from any other scene.
-  **EXIT GAME** on the title menu goes back to the scene you came from. `screen-style overclock`
-  works too.
+- Press **Start** on a gamepad plugged into the Pi to jump into the game from any other scene, or
+  **Select** to pick it (or anything else) in the launcher. **EXIT GAME** on the title menu goes back
+  to the scene you came from, and **LAUNCHER** opens the launcher. `screen-style overclock` works too.
 - Any gamepad the Pi recognises works. Tested with a PlayStation-style pad through a USB adapter; the
   PlayStation and Xbox layouts above are picked automatically from the pad's name.
 - It runs at 30 frames a second on the case screen (the game itself still updates 60 times a second)

@@ -24,6 +24,13 @@ GREEN = (110, 255, 150)
 
 GAME_LABELS = {"overclock": "OVERCLOCK", "overclock3d": "THIRD DIMENSION", "cacheprizes": "CACHE PRIZES",
                "rootaccess": "ROOT ACCESS"}
+
+
+def switch_label(name):
+    """The title menu line for a scene the game can hand over to: the case's launcher, or another game."""
+    return "LAUNCHER" if name == "launcher" else "PLAY " + GAME_LABELS.get(name, name.upper())
+
+
 BOOT_LINES = [
     ("PITOWER BIOS V2.8", WHITE), ("", WHITE),
     ("GPU: VIDEOCORE VII ......... OK", GREY), ("VRAM TEST .................. OK", GREY),
@@ -309,7 +316,7 @@ class Game:
             items.append("PRACTICE  STAGE %d" % (self.practice_stage + 1))
         items += ["OPTIONS", "HIGH SCORES", "HOW TO PLAY"]
         for name in self.switch_to:
-            items.append("PLAY " + GAME_LABELS.get(name, name.upper()))
+            items.append(switch_label(name))
         items.append("QUIT" if self.platform == "pc" else "EXIT GAME")
         return items
 
@@ -354,10 +361,8 @@ class Game:
             self.set_mode("scores")
         elif item == "HOW TO PLAY":
             self.set_mode("howto")
-        elif item.startswith("PLAY "):
-            for name in self.switch_to:
-                if "PLAY " + GAME_LABELS.get(name, name.upper()) == item:
-                    self.switch_requested = name
+        elif any(switch_label(name) == item for name in self.switch_to):
+            self.switch_requested = next(name for name in self.switch_to if switch_label(name) == item)
         elif self.platform == "pc":
             self.quit_requested = True
         else:
