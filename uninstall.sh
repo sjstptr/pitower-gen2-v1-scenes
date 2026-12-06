@@ -38,7 +38,8 @@ rm -f /usr/local/bin/screen-style /usr/share/applications/pitower-launcher.deskt
 rm -f "$STATE/styles" "$STATE/rgb_control-before" "$STATE/overclock-snap" "$STATE/overclock-snap.png" \
   "$STATE/overclock3d-snap" "$STATE/overclock3d-snap.png" "$STATE/cacheprizes-snap" "$STATE/cacheprizes-snap.png" \
   "$STATE/rootaccess-snap" "$STATE/rootaccess-snap.png" "$STATE/last-game" "$STATE/launcher-back" \
-  "$STATE/launcher-snap" "$STATE/launcher-snap.png" "$STATE/defragged-snap" "$STATE/defragged-snap.png"
+  "$STATE/launcher-snap" "$STATE/launcher-snap.png" "$STATE/defragged-snap" "$STATE/defragged-snap.png" \
+  "$STATE/frontsidebust-snap" "$STATE/frontsidebust-snap.png"
 if $PURGE; then
   rm -rf /var/lib/pitower-screen
   rm -f /etc/default/pitower-screen

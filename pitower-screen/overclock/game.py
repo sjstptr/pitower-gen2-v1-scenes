@@ -17,7 +17,7 @@ GOLD, CYAN, RED, ORANGE = (255, 215, 90), (110, 230, 255), (255, 80, 90), (255, 
 
 GAME_LABELS = {"overclock": "OVERCLOCK", "overclock3d": "THIRD DIMENSION", "cacheprizes": "CACHE PRIZES",
                "rootaccess": "ROOT ACCESS",
-               "defragged": "DEFRAGGED"}
+               "defragged": "DEFRAGGED", "frontsidebust": "FRONT SIDE BUST"}
 
 
 def switch_label(name):

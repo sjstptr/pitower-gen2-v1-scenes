@@ -222,6 +222,10 @@ def _render(spec):
             burst = seeks.choice(([1, 2, 3], [9, 10, 11], [5, 6, 13, 14], [2, 3, 10, 11], [13, 14, 15]))
             pats = {"k": [0, 7, 8, 11] if bar % 2 else [0, 8, 10], "s": [4, 12], "h": [2, 6, 10, 14],
                     "c": [k for k in range(16) if k % 4 == 0 or k in burst], "x": [k for k in burst if k % 2]}
+        elif style == "march":                 # snare ruffs and rolls (OVERCLOCK: FRONT SIDE BUST)
+            pats = {"k": [0, 6, 8] if bar % 2 else [0, 8, 11], "s": [4, 12], "h": list(range(0, 16, 2)),
+                    "r": ([2.5, 3, 3.5] if bar % 2 == 0 else [10.5, 11, 11.5])
+                    + ([12 + i * 0.5 for i in range(1, 8)] if bar % 4 == 3 else [])}
         else:
             pats = {"k": [0, 8, 10], "s": [4, 12], "h": list(range(0, 16, 2))}
         if bar % 8 == 7:
@@ -240,6 +244,8 @@ def _render(spec):
             put(b + k, click, 0.2 if k % 4 else 0.12)
         for k in pats.get("x", ()):
             put(b + k, clack, 0.12)
+        for i, k in enumerate(pats.get("r", ())):
+            put(b + k, snare, 0.08 + 0.012 * i)
 
     # bass and arpeggio
     for bar in range(bars):

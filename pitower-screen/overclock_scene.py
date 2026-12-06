@@ -5,8 +5,8 @@ High scores and settings are kept in /var/lib/pitower-screen/overclock.json. EXI
 title menu goes back to the scene that was showing before (screen.py sets `previous`), and the
 title menu's LAUNCHER line opens the case launcher (launcher_scene.py), to pick another game or scene.
 Without the launcher, the menu offers the other OVERCLOCK games instead (overclock3d_scene.py, THIRD
-DIMENSION, cacheprizes_scene.py, CACHE PRIZES, rootaccess_scene.py, ROOT ACCESS, and
-defragged_scene.py, DEFRAGGED).
+DIMENSION, cacheprizes_scene.py, CACHE PRIZES, rootaccess_scene.py, ROOT ACCESS, defragged_scene.py,
+DEFRAGGED, and frontsidebust_scene.py, FRONT SIDE BUST).
 
 Sound: the case has no speaker, so the game plays through the desktop's sound server (PipeWire),
 i.e. whatever speaker the Pi is using, Bluetooth included. Without a desktop session it's silent.
@@ -28,7 +28,7 @@ STATE_DIR = os.path.dirname(os.environ.get("SCREEN_STYLE_FILE", "/var/lib/pitowe
 LAST_GAME = os.path.join(STATE_DIR, "last-game")    # which game Start on a pad launches
 STEP = 1.0 / 60
 IDLE_QUIET = 90
-GAMES = ("overclock", "overclock3d", "cacheprizes", "rootaccess", "defragged")
+GAMES = ("overclock", "overclock3d", "cacheprizes", "rootaccess", "defragged", "frontsidebust")
 log = logging.getLogger("pitower-screen")
 
 

@@ -34,7 +34,7 @@ BOOT_LINES = [
 ]
 GAME_LABELS = {"overclock": "OVERCLOCK", "overclock3d": "THIRD DIMENSION", "cacheprizes": "CACHE PRIZES",
                "rootaccess": "ROOT ACCESS",
-               "defragged": "DEFRAGGED"}
+               "defragged": "DEFRAGGED", "frontsidebust": "FRONT SIDE BUST"}
 
 
 def switch_label(name):

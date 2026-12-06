@@ -35,7 +35,7 @@ BOOT_LINES = [
     ("RECOMMENDED ACTION:", WHITE), ("DEFRAGMENT NOW", GREEN),
 ]
 GAME_LABELS = {"overclock": "OVERCLOCK", "overclock3d": "THIRD DIMENSION", "cacheprizes": "CACHE PRIZES",
-               "rootaccess": "ROOT ACCESS", "defragged": "DEFRAGGED"}
+               "rootaccess": "ROOT ACCESS", "defragged": "DEFRAGGED", "frontsidebust": "FRONT SIDE BUST"}
 KINDS = ["ENDLESS", "CAMPAIGN", "BENCHMARK", "VERSUS"]
 CPU_LEVELS = ["EASY", "NORMAL", "HARD"]
 BENCH_ROWS = 40

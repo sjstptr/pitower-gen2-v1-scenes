@@ -43,10 +43,11 @@ HOST_OK = re.compile(r"[A-Za-z0-9_.@:%\[\]-]{1,120}")
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)       # Windows: no console flashing up for ssh
 POLL = 3.0
 
-LW, LH = 984, 744                      # the layout's own size; the window scales it
 TW, TH = 168, 224                      # a card's picture: the case screen at 0.7x
 GAP = 20
-X0 = (LW - (5 * TW + 4 * GAP)) // 2
+COLS = max(5, len(catalog.GAMES), len(catalog.SCENES))      # one row holds every game, one every scene
+LW, LH = 64 + COLS * TW + (COLS - 1) * GAP, 744           # the layout's own size; the window scales it
+X0 = (LW - (COLS * TW + (COLS - 1) * GAP)) // 2
 GAMES_Y, SCENES_Y = 114, 432
 TEXT, DIM, FAINT, RED, GOLD = (232, 236, 246), (128, 136, 160), (58, 64, 84), (255, 96, 96), (255, 214, 120)
 
@@ -264,7 +265,7 @@ class App:
         games = [c for c in self.visible() if c.kind == "game"]
         scenes = [c for c in self.visible() if c.kind != "game"]
         for row, y in ((games, GAMES_Y), (scenes, SCENES_Y)):
-            for k, c in enumerate(row[:5]):
+            for k, c in enumerate(row[:COLS]):
                 c.rect = pygame.Rect(X0 + k * (TW + GAP), y, TW, TH)
                 c.case_btn = c.pc_btn = None
                 if c.pc:

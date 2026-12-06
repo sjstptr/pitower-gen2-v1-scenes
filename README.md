@@ -1,11 +1,12 @@
 # PiTower Gen2 Scenes
 
 New looks for the front screen and case LEDs of Elecrow's **PiTower Gen2** Raspberry Pi case, plus
-five games you play on that little 240x320 screen with a gamepad: **OVERCLOCK**, a full vertical
+six games you play on that little 240x320 screen with a gamepad: **OVERCLOCK**, a full vertical
 shooter; its sequel **OVERCLOCK: THIRD DIMENSION**, a neon wireframe tunnel shooter for twin sticks;
 **OVERCLOCK: CACHE PRIZES**, a two-player twin-stick arena shooter on a TV game show;
-**OVERCLOCK: ROOT ACCESS**, an isometric action RPG with procedural dungeons and loot; and
-**OVERCLOCK: DEFRAGGED**, a falling-block puzzler on a disk defragmenter's map, for one or two.
+**OVERCLOCK: ROOT ACCESS**, an isometric action RPG with procedural dungeons and loot;
+**OVERCLOCK: DEFRAGGED**, a falling-block puzzler on a disk defragmenter's map, for one or two; and
+**OVERCLOCK: FRONT SIDE BUST**, a side-scrolling run-and-gun with vehicles and drop-in co-op.
 
 <p align="center">
   <img src="docs/images/overclock-gameplay.gif" width="480" alt="OVERCLOCK on the front screen: dodging a boss's bullet fans, then a bomb">
@@ -24,7 +25,8 @@ of Elecrow's is changed: `sudo ./uninstall.sh` puts the case back exactly as it 
 | Elecrow's stats plus Wi-Fi, network, SSD, uptime and a Christmas countdown, under twinkling lights and snow. The LEDs twinkle like old coloured bulbs, in step with the lights on screen. | Falling green code. Green rain and flicker run along the LEDs. | Northern lights over a snowy treeline. The LEDs carry the curtains' colours. | A full-spectrum colour swirl. The LEDs show the colours on a ring round its centre. |
 
 - **info**: Elecrow's stock stats panel and LED animations, unchanged.
-- **overclock**, **overclock3d**, **cacheprizes**, **rootaccess** and **defragged**: the games (below).
+- **overclock**, **overclock3d**, **cacheprizes**, **rootaccess**, **defragged** and **frontsidebust**: the
+  games (below).
 - **launcher**: all of the above as cards to pick from with a gamepad (see [Picking what's on the
   screen](#picking-whats-on-the-screen)).
 
@@ -145,6 +147,31 @@ the files' colours.
 
 Controls, scoring, drives and the FRAGMENTER: **[docs/DEFRAGGED.md](docs/DEFRAGGED.md)**.
 
+## OVERCLOCK: FRONT SIDE BUST
+
+<p align="center">
+  <img src="docs/images/frontsidebust-gameplay.gif" width="300" alt="FRONT SIDE BUST: a hostage freed, a BloatTank blown up, then VOLT climbs into BIG IRON and rolls into troopers behind sandbags">
+</p>
+
+The sixth game is a side-scrolling run-and-gun across five missions: the chipset jungle, a hijacked
+data train racing along the front side bus, the heatsink desert, the coolant coast and, at the end,
+the CPU itself. Run right and shoot everything. Grab lettered crates for heavier guns (a sweeping
+machine gun, homing rockets, a flamethrower, a laser, a shotgun, chain lightning) and throw CAPS
+grenades. Free the HUNG THREADS tied up in ribbon cable for presents, and climb into a tank, a
+walking server rack or a hover bike. A boss waits at the end of every mission, from the gunship
+ADWARE ONE to GENERAL PROTECTION FAULT in his blue-screen walker. A friend can join at any time with
+Start on a second pad. On the case LEDs the strip is the battlefield seen edge on, flickering with
+the gunfire, and a boss fight turns it into the boss's health bar.
+
+![Eight moments from FRONT SIDE BUST](docs/images/frontsidebust-showcase.png)
+
+- Pick it in the [launcher](#picking-whats-on-the-screen), or `screen-style frontsidebust`.
+- 30 frames a second on a Raspberry Pi 5, using about a tenth of each frame's time.
+- One player, or two with drop-in co-op. Continues are free.
+- On a PC: `python pc/play_frontsidebust.pyw`.
+
+Controls, weapons, vehicles and the missions: **[docs/FRONTSIDEBUST.md](docs/FRONTSIDEBUST.md)**.
+
 ## What you need
 
 - An Elecrow **PiTower Gen2** case with its front screen, running **Elecrow's Raspberry Pi OS image**
@@ -154,7 +181,8 @@ Controls, scoring, drives and the FRAGMENTER: **[docs/DEFRAGGED.md](docs/DEFRAGG
 - An internet connection during install, if any of the packages below are missing.
 - For the games: a USB or Bluetooth gamepad, with two sticks and four shoulder buttons for THIRD
   DIMENSION, CACHE PRIZES and ROOT ACCESS (and a second pad for two players in CACHE PRIZES).
-  DEFRAGGED needs only a d-pad and face buttons, and a second pad for VERSUS against a friend. For
+  DEFRAGGED needs only a d-pad and face buttons, and a second pad for VERSUS against a friend.
+  FRONT SIDE BUST needs a d-pad and four face buttons, and a second pad for co-op. For
   sound: a speaker or headphones the Pi's desktop can play through.
 
 ## Install
@@ -254,8 +282,9 @@ python pc/play_overclock.pyw
 ```
 
 For THIRD DIMENSION, run `python pc/play_overclock3d.pyw` instead, for CACHE PRIZES
-`python pc/play_cacheprizes.pyw`, for ROOT ACCESS `python pc/play_rootaccess.pyw`, and for
-DEFRAGGED `python pc/play_defragged.pyw`. Or run
+`python pc/play_cacheprizes.pyw`, for ROOT ACCESS `python pc/play_rootaccess.pyw`, for
+DEFRAGGED `python pc/play_defragged.pyw`, and for FRONT SIDE BUST `python pc/play_frontsidebust.pyw`.
+Or run
 `python pc/launcher.pyw` and pick from the cards: **THIS PC** plays a game here, and the rest puts
 things on the case (see [Picking what's on the screen](#picking-whats-on-the-screen)). A virtual
 environment keeps it tidy; [docs/OVERCLOCK.md](docs/OVERCLOCK.md#on-a-pc) has the full steps. F11 goes

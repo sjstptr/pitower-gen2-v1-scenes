@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.7.0 (2026-12-06)
+
+- **OVERCLOCK: FRONT SIDE BUST**, the sixth game: a side-scrolling run-and-gun across five missions,
+  as the **frontsidebust** scene and on a PC (`pc/play_frontsidebust.pyw`). Missions: SOUTHBRIDGE
+  JUNGLE, THE FRONT SIDE BUS (a data train at full speed, through tunnels), HEATSINK DESERT, COOLANT
+  COAST and THE CPU, each with a boss at the end and the first four with a mid-boss too: ADWARE ONE, the
+  P.S.U. JUGGERNAUT, the PARITY CHECKER, THE OSCILLATOR, the FIN WALKER, the SATA SANDWORM, the THERMAL
+  SUB, the S.S. DIMM and GENERAL PROTECTION FAULT. Six guns from lettered crates, CAPS grenades,
+  stabbing up close, HUNG THREADS to free for presents, and three vehicles: BIG IRON (a tank), RACKMOUNT
+  (a walking server rack) and BLOWER (a hover bike, for a flying stretch over the coolant sea). A
+  second pad drops in for co-op at any time, continues are free, and there are three difficulties.
+  On the case LEDs the strip shows the battlefield, and a boss fight turns it into the boss's health
+  bar. Guide: `docs/FRONTSIDEBUST.md`.
+- Both launchers have a FRONT SIDE BUST card, and Start on a gamepad opens it if it was the game
+  played last. The desktop launcher's grid now widens to fit every game in one row.
+- `screen.py --preview` covers FRONT SIDE BUST.
+
 ## 1.6.0 (2026-12-05)
 
 - **OVERCLOCK: DEFRAGGED**, the fifth game: a falling-block puzzler on a disk defragmenter's cluster

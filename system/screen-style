@@ -10,7 +10,7 @@ FILE=$DIR/style
 STYLES=()
 # screen.py writes its scene list here when it starts.
 [[ -r $DIR/styles ]] && mapfile -t STYLES < <(grep -v '^[[:space:]]*$' "$DIR/styles")
-(( ${#STYLES[@]} )) || STYLES=(info christmas matrix aurora swirl overclock overclock3d cacheprizes rootaccess defragged)
+(( ${#STYLES[@]} )) || STYLES=(info christmas matrix aurora swirl overclock overclock3d cacheprizes rootaccess defragged frontsidebust)
 
 cur=$(tr -d '[:space:]' < "$FILE" 2>/dev/null || true)
 [[ " ${STYLES[*]} " == *" $cur "* ]] || cur=${STYLES[0]}
